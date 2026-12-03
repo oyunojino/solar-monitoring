@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { NotificationLink } from "@/features/alarm";
+import { BusinessSelect } from "@/features/business";
 import { AppHeader } from "./AppHeader";
 import { SideNav } from "./SideNav";
 
@@ -13,7 +15,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
       <SideNav />
       <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader />
+        <AppHeader
+          tools={
+            <>
+              <BusinessSelect />
+              <NotificationLink />
+            </>
+          }
+        />
         <main id="main" className="flex flex-col gap-4 p-6 max-lg:p-4">
           {children}
         </main>

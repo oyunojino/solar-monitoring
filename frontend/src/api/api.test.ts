@@ -54,3 +54,16 @@ describe("가짜 API: 사용자와 사업자", () => {
     });
   });
 });
+
+describe("가짜 API: 미확인 알람", () => {
+  it("볼 수 없는 사업자의 알람은 거절한다", async () => {
+    const { getUnreadAlarmCount } = await import("./alarms");
+    db.setCurrentUser("customer");
+    await expect(getUnreadAlarmCount("biz-gaon")).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(getUnreadAlarmCount("biz-narae")).resolves.toMatchObject({
+      total: 1,
+    });
+  });
+});
