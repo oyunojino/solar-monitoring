@@ -1,0 +1,42 @@
+"use client";
+
+import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
+import { PlantBar } from "./PlantBar";
+import { usePlantRealtime } from "./queries";
+import { useSelectedPlant } from "./useSelectedPlant";
+
+export function RealtimeMonitoring() {
+  const { list, selected, select } = useSelectedPlant();
+  const realtime = usePlantRealtime(selected?.id);
+
+  if (list.isPending) return <Loading />;
+  if (list.isError) return <ErrorState onRetry={() => list.refetch()} />;
+  if (!selected) {
+    return (
+      <Panel>
+        <EmptyState>볼 수 있는 발전소가 없습니다.</EmptyState>
+      </Panel>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section
+        aria-label="발전소 상태"
+        className="flex flex-col gap-4 rounded-[10px] bg-sf px-6 py-[18px] max-sm:px-4"
+      >
+        <PlantBar
+          plants={list.data}
+          selectedId={selected.id}
+          onSelect={select}
+          realtime={realtime.data}
+        />
+      </section>
+      {realtime.isPending ? (
+        <Loading />
+      ) : realtime.isError ? (
+        <ErrorState onRetry={() => realtime.refetch()} />
+      ) : null}
+    </div>
+  );
+}

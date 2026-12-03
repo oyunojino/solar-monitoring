@@ -1,24 +1,66 @@
 import type { ReactNode } from "react";
+import { cn } from "./cn";
 
 type StatCellProps = {
   label: ReactNode;
   value: ReactNode;
   unit?: ReactNode;
   note?: ReactNode;
+  /** md: 주요 지표(30px), sm: 보조 지표(20px) */
+  size?: "md" | "sm";
 };
 
 /** 요약 칸: 이름, 큰 숫자와 단위, 보조 설명 */
-export function StatCell({ label, value, unit, note }: StatCellProps) {
+export function StatCell({
+  label,
+  value,
+  unit,
+  note,
+  size = "md",
+}: StatCellProps) {
   return (
     <div className="min-w-0">
       <div className="text-[12.5px] text-mu">{label}</div>
       <div className="mt-1.5 flex flex-wrap items-baseline gap-x-[5px]">
-        <span className="text-[30px] leading-tight font-semibold whitespace-nowrap max-sm:text-[24px]">
+        <span
+          className={cn(
+            "leading-tight font-semibold whitespace-nowrap",
+            size === "md" ? "text-[30px] max-sm:text-[24px]" : "text-xl",
+          )}
+        >
           {value}
         </span>
         {unit && <span className="text-mu">{unit}</span>}
       </div>
       {note && <div className="mt-1 text-xs text-mu">{note}</div>}
+    </div>
+  );
+}
+
+/** 요약 칸 격자. 4열, 680px 이하 2열, 칸 사이 세로선 */
+export function StatGrid({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-4 gap-y-6 overflow-hidden max-sm:grid-cols-2",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function StatGridCell({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-w-0 px-6 py-1 shadow-[-1px_0_0_var(--ln)] max-sm:px-4">
+      {children}
     </div>
   );
 }

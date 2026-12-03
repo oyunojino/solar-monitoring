@@ -58,13 +58,17 @@ export const businessQueryKey = (
 export function useBusinessQuery<T>(
   key: readonly unknown[],
   queryFn: (businessId: string) => Promise<T>,
-  options?: Omit<UseQueryOptions<T>, "queryKey" | "queryFn" | "enabled">,
+  options?: Omit<UseQueryOptions<T>, "queryKey" | "queryFn" | "enabled"> & {
+    /** 사업자가 정해진 뒤에도 더 기다릴 조건 */
+    enabled?: boolean;
+  },
 ) {
   const businessId = useBusinessId();
+  const { enabled = true, ...rest } = options ?? {};
   return useQuery({
-    ...options,
+    ...rest,
     queryKey: businessQueryKey(businessId, ...key),
     queryFn: () => queryFn(businessId!),
-    enabled: businessId !== undefined,
+    enabled: businessId !== undefined && enabled,
   });
 }

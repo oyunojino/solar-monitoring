@@ -1,7 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ErrorState, Loading, StatCell, StatusBadge } from "@/components/ui";
+import {
+  ErrorState,
+  Loading,
+  StatCell,
+  StatGrid,
+  StatGridCell as Cell,
+  StatusBadge,
+} from "@/components/ui";
 import {
   ALARM_LEVEL_LABEL,
   ALARM_LEVEL_TONE,
@@ -12,14 +19,6 @@ import { useDashboardPlants } from "./queries";
 import { summarizePlants } from "./rules";
 
 const LEVELS = ["critical", "warning", "info"] as const;
-
-function Cell({ children }: { children: ReactNode }) {
-  return (
-    <div className="min-w-0 px-6 py-1 shadow-[-1px_0_0_var(--ln)] max-sm:px-4">
-      {children}
-    </div>
-  );
-}
 
 function AlarmCounts() {
   const { data } = useUnreadAlarmCount();
@@ -57,7 +56,7 @@ export function SummaryBand() {
     const s = summarizePlants(data.plants);
     const oldNote = s.oldCount > 0 ? ` · OLD ${s.oldCount}개소 제외` : "";
     body = (
-      <div className="grid grid-cols-4 gap-y-6 max-sm:grid-cols-2">
+      <StatGrid>
         <Cell>
           <StatCell
             label="총 설비용량"
@@ -85,7 +84,7 @@ export function SummaryBand() {
         <Cell>
           <AlarmCounts />
         </Cell>
-      </div>
+      </StatGrid>
     );
   }
 
