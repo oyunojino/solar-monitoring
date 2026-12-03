@@ -1,0 +1,84 @@
+import { screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDashboardPlants } from "@/api/dashboard";
+import { loginAs } from "@/test/auth";
+import { renderWithProviders } from "@/test/render";
+import { formatKw, formatKwh, formatPercent } from "@/lib/format";
+import { Dashboard } from "./Dashboard";
+import { summarizePlants } from "./rules";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 0));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("전체 현황 요약 (DASH-001)", () => {
+  it("합계를 정의서 형식으로 보여 주고 OLD 제외를 알린다", async () => {
+    loginAs("admin");
+    const expected = summarizePlants(
+      (await getDashboardPlants("biz-gaon")).plants,
+    );
+    renderWithProviders(<Dashboard />);
+
+    const band = await screen.findByRole("region", { name: "전체 현황" });
+    await within(band).findByText("발전소 7개소");
+    expect(
+      within(band).getByText(formatKw(expected.totalCapacityKw)),
+    ).toBeInTheDocument();
+    expect(
+      within(band).getByText(formatKw(expected.currentOutputKw)),
+    ).toBeInTheDocument();
+    expect(
+      within(band).getByText(formatKwh(expected.todayEnergyKwh)),
+    ).toBeInTheDocument();
+    expect(
+      within(band).getByText(
+        `설비용량 대비 ${formatPercent(expected.outputRatioPercent)}% · OLD 1개소 제외`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(band).getByText("00:00~12:00 · OLD 1개소 제외"),
+    ).toBeInTheDocument();
+  });
+
+  it("OLD 발전소가 없으면 제외 문구가 없다", async () => {
+    loginAs("customer");
+    renderWithProviders(<Dashboard />);
+
+    const band = await screen.findByRole("region", { name: "전체 현황" });
+    await within(band).findByText("발전소 2개소");
+    expect(within(band).queryByText(/OLD/)).not.toBeInTheDocument();
+  });
+});
+
+describe("알람 요약 (DASH-002)", () => {
+  it("미확인 알람 건수를 등급별로, 최근 알람을 최신순으로 보여 준다", async () => {
+    loginAs("admin");
+    renderWithProviders(<Dashboard />);
+
+    const band = await screen.findByRole("region", { name: "전체 현황" });
+    expect(
+      await within(band).findByText("미확인 알람 3건"),
+    ).toBeInTheDocument();
+
+    const list = await screen.findByRole("list", { name: "미확인 알람 목록" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items.map((li) => li.textContent)).toEqual([
+      "긴급11:30:00바람골발전소계통 이상(정전)",
+      "정보11:10:00햇살1발전소INV-04 발전 저하",
+      "경고10:55:00들녘발전소INV-03 통신 두절",
+    ]);
+    expect(screen.getByRole("link", { name: "전체 보기" })).toHaveAttribute(
+      "href",
+      "/history",
+    );
+  });
+});

@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { getUnreadAlarmCount } from "@/api/alarms";
 import { buttonClass, cn } from "@/components/ui";
-import { useBusinessQuery } from "@/features/business";
+import { useUnreadAlarmCount } from "./queries";
 
 function BellIcon() {
   return (
@@ -23,10 +22,7 @@ function BellIcon() {
 
 /** 헤더 알림 버튼. 미확인 알람 건수를 보여 주고 알람/제어 이력으로 이동한다. */
 export function NotificationLink() {
-  const { data } = useBusinessQuery(
-    ["alarms", "unread-count"],
-    getUnreadAlarmCount,
-  );
+  const { data } = useUnreadAlarmCount();
   const total = data?.total;
 
   return (

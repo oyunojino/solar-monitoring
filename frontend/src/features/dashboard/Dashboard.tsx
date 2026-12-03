@@ -1,0 +1,16 @@
+"use client";
+
+import { RecentAlarms } from "./RecentAlarms";
+import { SummaryBand } from "./SummaryBand";
+
+export function Dashboard() {
+  return (
+    <div className="flex flex-col gap-4">
+      <SummaryBand />
+      <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-4 max-sm:grid-cols-1">
+        <div />
+        <RecentAlarms />
+      </div>
+    </div>
+  );
+}
