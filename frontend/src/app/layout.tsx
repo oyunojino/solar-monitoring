@@ -13,7 +13,7 @@ const plex = IBM_Plex_Sans_KR({
 });
 
 export const metadata: Metadata = {
-  title: "햇살관제",
+  title: { default: "햇살관제", template: "%s | 햇살관제" },
   description: "태양광 발전소 모니터링 (포트폴리오, 가상 데이터)",
 };
 
