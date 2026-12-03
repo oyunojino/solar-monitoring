@@ -6,10 +6,36 @@ export const BUSINESSES: Business[] = [
   { id: "biz-narae", name: "나래솔라(가상)" },
 ];
 
-const USERS: Me[] = [
-  { id: "admin", name: "김관리", role: "admin", businessId: "biz-gaon" },
-  { id: "operator", name: "이운영", role: "operator", businessId: "biz-gaon" },
-  { id: "customer", name: "박고객", role: "customer", businessId: "biz-narae" },
+/** 체험 계정. 공개 포트폴리오용이라 비밀번호도 공개한다. */
+export const DEMO_PASSWORD = "demo1234";
+
+type Account = Me & { loginId: string; password: string };
+
+const ACCOUNTS: Account[] = [
+  {
+    id: "u-admin",
+    loginId: "admin",
+    password: DEMO_PASSWORD,
+    name: "김관리",
+    role: "admin",
+    businessId: "biz-gaon",
+  },
+  {
+    id: "u-operator",
+    loginId: "operator",
+    password: DEMO_PASSWORD,
+    name: "이운영",
+    role: "operator",
+    businessId: "biz-gaon",
+  },
+  {
+    id: "u-customer",
+    loginId: "customer",
+    password: DEMO_PASSWORD,
+    name: "박고객",
+    role: "customer",
+    businessId: "biz-narae",
+  },
 ];
 
 export const UNREAD_ALARMS: Record<string, UnreadAlarmCount> = {
@@ -17,11 +43,16 @@ export const UNREAD_ALARMS: Record<string, UnreadAlarmCount> = {
   "biz-narae": { total: 1, critical: 0, warning: 1, info: 0 },
 };
 
+/** 토큰 유효 시간(가짜 API 값). 실제 값은 백엔드에서 정한다. */
+export const ACCESS_TOKEN_TTL_SEC = 15 * 60;
+export const REFRESH_TOKEN_TTL_SEC = 7 * 24 * 60 * 60;
+
 /*
- * 로그인(3단계) 전까지 현재 사용자는 localStorage "mock:user"(admin|operator|customer)로 고른다.
- * 관리자가 고른 사업자는 "mock:admin-business"에 남겨 다음 접속 때도 유지한다(서버 저장 흉내).
+ * 서버 쪽 상태 흉내. 브라우저에서는 localStorage에 남겨 새로고침·재접속해도 유지한다.
+ * - mock:refresh-session: 리프레시 토큰 세션(실서버에서는 HttpOnly 쿠키 + 서버 저장소)
+ * - mock:admin-business: 관리자가 마지막으로 고른 사업자
  */
-const USER_KEY = "mock:user";
+const REFRESH_KEY = "mock:refresh-session";
 const ADMIN_BUSINESS_KEY = "mock:admin-business";
 
 function read(key: string): string | null {
@@ -32,21 +63,23 @@ function read(key: string): string | null {
   }
 }
 
-function write(key: string, value: string) {
+function write(key: string, value: string | null) {
   try {
-    globalThis.localStorage?.setItem(key, value);
+    if (value === null) globalThis.localStorage?.removeItem(key);
+    else globalThis.localStorage?.setItem(key, value);
   } catch {
     // 저장소를 쓸 수 없으면 메모리에만 둔다.
   }
 }
 
-let users: Me[] = [];
-let currentUserId = "admin";
+type RefreshSession = { userId: string; expiresAt: number };
+
+let accounts: Account[] = [];
 
 export function resetDb() {
-  users = USERS.map((u) => ({ ...u }));
+  accounts = ACCOUNTS.map((a) => ({ ...a }));
   const savedBusiness = read(ADMIN_BUSINESS_KEY);
-  const admin = users.find((u) => u.role === "admin");
+  const admin = accounts.find((a) => a.role === "admin");
   if (
     admin &&
     savedBusiness &&
@@ -54,31 +87,87 @@ export function resetDb() {
   ) {
     admin.businessId = savedBusiness;
   }
-  const savedUser = read(USER_KEY);
-  currentUserId = users.some((u) => u.id === savedUser) ? savedUser! : "admin";
 }
 resetDb();
 
+const toMe = ({ id, name, role, businessId }: Account): Me => ({
+  id,
+  name,
+  role,
+  businessId,
+});
+
+/* 가짜 토큰 형식: mock-access.<userId>.<만료 시각 ms> */
+const ACCESS_PREFIX = "mock-access.";
+
 export const db = {
-  currentUser(): Me {
-    return users.find((u) => u.id === currentUserId)!;
+  findAccount(loginId: string, password: string): Me | null {
+    const account = accounts.find(
+      (a) => a.loginId === loginId && a.password === password,
+    );
+    return account ? toMe(account) : null;
   },
-  /** 테스트에서 사용자를 바꿀 때 쓴다. */
-  setCurrentUser(id: Me["id"]) {
-    currentUserId = id;
+
+  user(userId: string): Me | null {
+    const account = accounts.find((a) => a.id === userId);
+    return account ? toMe(account) : null;
   },
-  setBusiness(businessId: string): Me {
-    const me = this.currentUser();
-    me.businessId = businessId;
-    if (me.role === "admin") write(ADMIN_BUSINESS_KEY, businessId);
-    return me;
+
+  userByLoginId(loginId: string): Me {
+    return toMe(accounts.find((a) => a.loginId === loginId)!);
   },
+
+  issueAccessToken(userId: string, now = Date.now()): string {
+    return `${ACCESS_PREFIX}${userId}.${now + ACCESS_TOKEN_TTL_SEC * 1000}`;
+  },
+
+  /** Authorization 헤더의 토큰으로 사용자를 찾는다. 없거나 만료되면 null. */
+  userFromToken(authorization: string | null, now = Date.now()): Me | null {
+    const token = authorization?.replace(/^Bearer /, "") ?? "";
+    if (!token.startsWith(ACCESS_PREFIX)) return null;
+    const [userId, expiresAt] = token.slice(ACCESS_PREFIX.length).split(".");
+    if (!(Number(expiresAt) > now)) return null;
+    return this.user(userId);
+  },
+
+  startRefreshSession(userId: string, now = Date.now()) {
+    const session: RefreshSession = {
+      userId,
+      expiresAt: now + REFRESH_TOKEN_TTL_SEC * 1000,
+    };
+    write(REFRESH_KEY, JSON.stringify(session));
+  },
+
+  refreshSessionUser(now = Date.now()): Me | null {
+    try {
+      const session = JSON.parse(
+        read(REFRESH_KEY) ?? "null",
+      ) as RefreshSession | null;
+      if (!session || session.expiresAt <= now) return null;
+      return this.user(session.userId);
+    } catch {
+      return null;
+    }
+  },
+
+  endRefreshSession() {
+    write(REFRESH_KEY, null);
+  },
+
+  setBusiness(userId: string, businessId: string): Me {
+    const account = accounts.find((a) => a.id === userId)!;
+    account.businessId = businessId;
+    if (account.role === "admin") write(ADMIN_BUSINESS_KEY, businessId);
+    return toMe(account);
+  },
+
   /** 계정에서 볼 수 있는 사업자. 관리자는 전체, 나머지는 소속 사업자만. */
   businessesFor(me: Me): Business[] {
     return me.role === "admin"
       ? BUSINESSES
       : BUSINESSES.filter((b) => b.id === me.businessId);
   },
+
   canAccessBusiness(me: Me, businessId: string): boolean {
     return this.businessesFor(me).some((b) => b.id === businessId);
   },

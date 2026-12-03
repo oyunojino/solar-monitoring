@@ -32,3 +32,19 @@ export type ApiErrorBody = {
   code: string;
   message: string;
 };
+
+export type LoginRequest = {
+  loginId: string;
+  password: string;
+};
+
+/** 로그인·갱신 응답. 리프레시 토큰은 HttpOnly 쿠키로 오므로 본문에 없다. */
+export type TokenResponse = {
+  accessToken: string;
+  /** 액세스 토큰 유효 시간(초) */
+  expiresIn: number;
+};
+
+export type LoginResponse = TokenResponse & {
+  user: Me;
+};

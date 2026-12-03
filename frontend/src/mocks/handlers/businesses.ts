@@ -1,9 +1,10 @@
-import { http, HttpResponse } from "msw";
-import type { Business } from "@/api/types";
+import { http } from "msw";
 import { db } from "../data/db";
+import { withAuth } from "./http";
 
 export const businessHandlers = [
-  http.get("*/api/businesses", () =>
-    HttpResponse.json<Business[]>(db.businessesFor(db.currentUser())),
+  http.get(
+    "*/api/businesses",
+    withAuth((_args, me) => Response.json(db.businessesFor(me))),
   ),
 ];

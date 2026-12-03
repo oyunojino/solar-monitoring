@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "@/api/types";
 import { AppShell } from "@/components/layout";
 import { db } from "@/mocks/data/db";
+import { loginAs } from "@/test/auth";
 import { renderWithProviders } from "@/test/render";
 import { businessQueryKey, resolveBusinessId } from "./hooks";
 import { useBusinessSelection } from "./store";
@@ -25,6 +26,7 @@ const operator: Me = {
 
 beforeEach(() => {
   useBusinessSelection.setState({ selectedId: null });
+  loginAs("admin");
 });
 
 describe("조회 기준 사업자 (MY-004)", () => {
@@ -76,7 +78,9 @@ describe("헤더 사업자 선택과 알림", () => {
       JSON.parse(sessionStorage.getItem("business-selection")!).state
         .selectedId,
     ).toBe("biz-narae");
-    await waitFor(() => expect(db.currentUser().businessId).toBe("biz-narae"));
+    await waitFor(() =>
+      expect(db.userByLoginId("admin").businessId).toBe("biz-narae"),
+    );
   });
 
   it("새로고침 후에는 이 탭에서 골랐던 사업자를 유지한다", async () => {
@@ -89,7 +93,7 @@ describe("헤더 사업자 선택과 알림", () => {
   });
 
   it("운영자와 고객에게는 선택기가 없고 소속 사업자의 알림만 본다", async () => {
-    db.setCurrentUser("customer");
+    loginAs("customer");
     renderWithProviders(<AppShell>내용</AppShell>);
 
     expect(

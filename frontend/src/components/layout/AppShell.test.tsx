@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { db } from "@/mocks/data/db";
+import { loginAs } from "@/test/auth";
 import { renderWithProviders } from "@/test/render";
 import { AppShell } from "./AppShell";
 
@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
 describe("AppShell", () => {
   beforeEach(() => {
     navigation.pathname = "/realtime";
+    loginAs("admin");
   });
 
   it("현재 메뉴를 aria-current로 표시하고 제목으로 보여 준다", async () => {
@@ -38,7 +39,7 @@ describe("AppShell", () => {
   });
 
   it("고객은 제어·관리 메뉴를 보지 못한다", async () => {
-    db.setCurrentUser("customer");
+    loginAs("customer");
     renderWithProviders(<AppShell>내용</AppShell>);
 
     expect(await screen.findByText("고객 계정")).toBeInTheDocument();
