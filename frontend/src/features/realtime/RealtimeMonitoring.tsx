@@ -1,11 +1,12 @@
 "use client";
 
+import { RefreshBar } from "@/components/layout";
 import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
 import { HourlyEnergy } from "./HourlyEnergy";
 import { InverterTable } from "./InverterTable";
 import { MetricBand } from "./MetricBand";
 import { PlantBar } from "./PlantBar";
-import { usePlantRealtime } from "./queries";
+import { REALTIME_REFRESH_MS, usePlantRealtime } from "./queries";
 import { StatusRow } from "./StatusRow";
 import { useSelectedPlant } from "./useSelectedPlant";
 
@@ -25,6 +26,10 @@ export function RealtimeMonitoring() {
 
   return (
     <div className="flex flex-col gap-4">
+      <RefreshBar
+        dataUpdatedAt={realtime.dataUpdatedAt}
+        intervalMs={REALTIME_REFRESH_MS}
+      />
       <section
         aria-label="발전소 상태"
         className="flex flex-col gap-4 rounded-[10px] bg-sf px-6 py-[18px] max-sm:px-4"

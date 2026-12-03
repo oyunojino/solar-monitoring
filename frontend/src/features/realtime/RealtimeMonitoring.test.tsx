@@ -238,3 +238,17 @@ describe("인버터 현황 (MON-001, 002, 016, 017)", () => {
     expect(screen.getByText(/^정상 9 · OLD 1 · 누적/)).toBeInTheDocument();
   });
 });
+
+describe("갱신", () => {
+  it("1분마다 자동 갱신하고, 지금 갱신으로 다시 받는다", async () => {
+    await renderPlant("p-haessal1");
+    expect(
+      screen.getByText(/마지막 갱신 12:00:\d\d · 1분마다 자동 갱신/),
+    ).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "지금 갱신" }));
+    expect(
+      await screen.findByRole("button", { name: "지금 갱신" }),
+    ).toBeEnabled();
+  });
+});

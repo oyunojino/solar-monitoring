@@ -4,13 +4,18 @@ import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui";
 import { businessQueryKey, useBusinessId } from "@/features/business";
 import { formatClock } from "@/lib/format";
-import { DASHBOARD_REFRESH_MS, useDashboardPlants } from "./queries";
 
-/** 마지막 갱신 시각과 지금 갱신 버튼. 자동 갱신은 1분마다 한다. */
-export function RefreshBar() {
+type RefreshBarProps = {
+  /** 화면 데이터를 마지막으로 받은 시각(ms). 없으면 0 */
+  dataUpdatedAt: number;
+  /** 자동 갱신 주기(ms) */
+  intervalMs: number;
+};
+
+/** 마지막 갱신 시각과 지금 갱신 버튼. 선택 사업자의 조회를 모두 다시 받는다. */
+export function RefreshBar({ dataUpdatedAt, intervalMs }: RefreshBarProps) {
   const queryClient = useQueryClient();
   const businessId = useBusinessId();
-  const { dataUpdatedAt } = useDashboardPlants();
   const fetching =
     useIsFetching({ queryKey: businessQueryKey(businessId) }) > 0;
 
@@ -22,7 +27,7 @@ export function RefreshBar() {
           ? formatClock(new Date(dataUpdatedAt), { seconds: true })
           : "--"}
         {" · "}
-        {DASHBOARD_REFRESH_MS / 60_000}분마다 자동 갱신
+        {intervalMs / 60_000}분마다 자동 갱신
       </span>
       <Button
         onClick={() =>
