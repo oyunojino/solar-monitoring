@@ -106,3 +106,55 @@ describe("발전소 지도 (DASH-003)", () => {
     expect(within(map).getAllByRole("link")).toHaveLength(7);
   });
 });
+
+describe("발전소 현황 표 (DASH-004)", () => {
+  it("이상 발전소를 먼저 보여 주고 OLD 행은 값 대신 --", async () => {
+    loginAs("admin");
+    const { plants } = await getDashboardPlants("biz-gaon");
+    renderWithProviders(<Dashboard />);
+
+    const table = await screen.findByRole("table", { name: "발전소 현황" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(
+      rows.map((r) => within(r).getAllByRole("cell")[1].textContent),
+    ).toEqual([
+      "바람골발전소",
+      "들녘발전소",
+      "솔마루발전소",
+      "노을발전소",
+      "새벽발전소",
+      "햇살1발전소",
+      "햇살2발전소",
+    ]);
+
+    const old = within(rows[2])
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(old).toEqual([
+      "OLD",
+      "솔마루발전소",
+      "강원 영월군",
+      "299.0",
+      "--",
+      "--",
+      "--",
+    ]);
+
+    const haessal = plants.find((p) => p.name === "햇살1발전소")!;
+    const row = within(rows[5])
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(row).toEqual([
+      "정상",
+      "햇살1발전소",
+      "전남 해남군",
+      "998.0",
+      formatKw(haessal.currentOutputKw),
+      formatKwh(haessal.todayEnergyKwh),
+      formatPercent((haessal.todayEnergyKwh! / (998 * 24)) * 100),
+    ]);
+    expect(
+      within(rows[0]).getByRole("link", { name: "바람골발전소" }),
+    ).toHaveAttribute("href", "/realtime?plant=p-baramgol");
+  });
+});

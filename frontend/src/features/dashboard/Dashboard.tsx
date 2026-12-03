@@ -1,6 +1,7 @@
 "use client";
 
 import { PlantMap } from "./PlantMap";
+import { PlantTable } from "./PlantTable";
 import { RecentAlarms } from "./RecentAlarms";
 import { SummaryBand } from "./SummaryBand";
 
@@ -12,6 +13,7 @@ export function Dashboard() {
         <PlantMap />
         <RecentAlarms />
       </div>
+      <PlantTable />
     </div>
   );
 }
