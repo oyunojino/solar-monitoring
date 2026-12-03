@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
 import { conditionsQuery, type HistoryConditions } from "./conditions";
 import { HistoryChart } from "./HistoryChart";
 import { HistorySummary } from "./HistorySummary";
+import { InverterHistoryTable } from "./InverterHistoryTable";
 import { QueryBar } from "./QueryBar";
 import { usePlantHistory } from "./queries";
 import { useHistoryConditions } from "./useHistoryConditions";
@@ -56,6 +57,7 @@ export function PlantMonitoring() {
         <>
           <HistorySummary history={history.data} />
           <HistoryChart history={history.data} />
+          <InverterHistoryTable inverters={history.data.inverters} />
         </>
       )}
     </div>

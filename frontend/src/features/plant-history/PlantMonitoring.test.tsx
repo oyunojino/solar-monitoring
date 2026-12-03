@@ -189,3 +189,23 @@ describe("기간 발전량 차트 (PMON-009)", () => {
     );
   });
 });
+
+describe("인버터별 발전량·최대출력·가동률 (PMON-010, 011, 013)", () => {
+  it("선택 기간 값, 가동률은 소수 첫째 자리", async () => {
+    renderPage("plant=p-haessal1&unit=month&date=2026-11");
+    const table = await screen.findByRole("table", { name: "인버터별 발전량" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(11);
+    const cells = within(rows[1])
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(cells[0]).toBe("INV-01");
+    expect(cells[1]).toMatch(/^[\d,]+\.\d$/);
+    expect(cells[2]).toMatch(/^[\d,]+\.\d$/);
+    expect(cells[3]).toMatch(/^(9\d|100)\.\d$/);
+    const inv4 = within(rows[4])
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(Number(inv4[3])).toBeLessThan(Number(cells[3]));
+  });
+});
