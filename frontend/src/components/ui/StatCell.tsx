@@ -37,18 +37,27 @@ export function StatCell({
   );
 }
 
-/** 요약 칸 격자. 4열, 680px 이하 2열, 칸 사이 세로선 */
+const GRID_COLUMNS = {
+  4: "grid-cols-4 max-sm:grid-cols-2",
+  5: "grid-cols-5 max-lg:grid-cols-3 max-sm:grid-cols-2",
+  6: "grid-cols-6 max-lg:grid-cols-3 max-sm:grid-cols-2",
+} as const;
+
+/** 요약 칸 격자. 4·5·6열(5·6열은 900px 이하 3열), 680px 이하 2열, 칸 사이 세로선 */
 export function StatGrid({
   children,
   className,
+  columns = 4,
 }: {
   children: ReactNode;
   className?: string;
+  columns?: keyof typeof GRID_COLUMNS;
 }) {
   return (
     <div
       className={cn(
-        "grid grid-cols-4 gap-y-6 overflow-hidden max-sm:grid-cols-2",
+        "grid gap-y-6 overflow-hidden",
+        GRID_COLUMNS[columns],
         className,
       )}
     >

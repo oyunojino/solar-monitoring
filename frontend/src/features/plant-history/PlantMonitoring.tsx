@@ -3,6 +3,7 @@
 import { ApiError } from "@/api/client";
 import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
 import { conditionsQuery, type HistoryConditions } from "./conditions";
+import { HistorySummary } from "./HistorySummary";
 import { QueryBar } from "./QueryBar";
 import { usePlantHistory } from "./queries";
 import { useHistoryConditions } from "./useHistoryConditions";
@@ -50,7 +51,9 @@ export function PlantMonitoring() {
             onRetry={() => history.refetch()}
           />
         </Panel>
-      ) : null}
+      ) : (
+        <HistorySummary history={history.data} />
+      )}
     </div>
   );
 }

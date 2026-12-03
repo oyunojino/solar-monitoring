@@ -117,3 +117,51 @@ describe("조회 조건 (PMON-001)", () => {
     );
   });
 });
+
+describe("조회 요약 (PMON-002 ~ 008, 012)", () => {
+  const cells = async () => {
+    const region = await screen.findByRole("region", { name: "조회 요약" });
+    return [...region.querySelectorAll(":scope > div > div")].map(
+      (c) => c.textContent,
+    );
+  };
+
+  it("일간 5칸", async () => {
+    renderPage("plant=p-haessal1&unit=day&date=2026-12-02");
+    const texts = await cells();
+    expect(texts).toHaveLength(5);
+    expect(texts[0]).toMatch(/^총 발전량[\d,]+\.\dkWh2026\.12\.02$/);
+    expect(texts[1]).toMatch(
+      /^전일 대비[+-]?\d+\.\d%(▲ 증가|▼ 감소|변동 없음) · 전일 [\d,]+\.\d kWh$/,
+    );
+    expect(texts[2]).toMatch(/^최고 발전량 \(시간대\)[\d,]+\.\dkWh\d+시$/);
+    expect(texts[3]).toMatch(/^최대 출력[\d,]+\.\dkW2026\.12\.02 \d\d:\d\d$/);
+    expect(texts[4]).toMatch(
+      /^누적발전량[\d,]+\.\dkWh설치 이후 ~ 2026\.12\.02$/,
+    );
+  });
+
+  it("월간 6칸, 진행 중이면 전일까지 평균", async () => {
+    renderPage("plant=p-haessal1&unit=month&date=2026-12");
+    const texts = await cells();
+    expect(texts.map((t) => t!.split(/[\d+-]/)[0])).toEqual([
+      "총 발전량",
+      "전년 동월 대비",
+      "일 평균 발전량",
+      "최대 발전량 (일)",
+      "최대 출력",
+      "누적발전량",
+    ]);
+    expect(texts[0]).toMatch(/2026년 12월 \(3일 12:00까지\)$/);
+    expect(texts[1]).toMatch(/· 전년 동월 같은 기간 [\d,]+\.\d kWh$/);
+    expect(texts[2]).toMatch(/kWh2일 \(전일까지\)$/);
+    expect(texts[3]).toMatch(/kWh12월 [1-3]일$/);
+  });
+
+  it("설치한 해는 전년 비교를 하지 않는다", async () => {
+    renderPage("plant=p-saebyeok&unit=year&date=2025");
+    const texts = await cells();
+    expect(texts[1]).toBe("전년 대비--%비교 데이터 없음");
+    expect(texts[2]).toMatch(/kWh184일 기준$/);
+  });
+});
