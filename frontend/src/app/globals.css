@@ -1,1 +1,53 @@
 @import "tailwindcss";
+@import "../styles/tokens.css";
+
+/*
+ * Tailwind 색상은 디자인 토큰만 쓴다. 기본 팔레트를 비워 임의 색상을 막는다.
+ * 예: bg-bg, bg-sf, text-tx, text-mu, border-ln, text-ok
+ */
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-bg: var(--bg);
+  --color-sf: var(--sf);
+  --color-sf2: var(--sf2);
+  --color-ln: var(--ln);
+  --color-tx: var(--tx);
+  --color-mu: var(--mu);
+  --color-ac: var(--ac);
+  --color-onac: var(--onac);
+  --color-ok: var(--ok);
+  --color-wa: var(--wa);
+  --color-cr: var(--cr);
+  --color-old: var(--old);
+  --color-bar: var(--bar);
+  --color-s4: var(--s4);
+  --color-nav: var(--nav);
+  --color-navtx: var(--navtx);
+  --color-navmu: var(--navmu);
+  --color-navon: var(--navon);
+
+  --font-sans:
+    var(--font-plex), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--tx);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--ac);
+  }
+}
