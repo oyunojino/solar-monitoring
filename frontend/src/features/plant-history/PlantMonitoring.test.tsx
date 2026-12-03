@@ -8,6 +8,12 @@ import { PlantMonitoring } from "./PlantMonitoring";
 
 vi.mock("@/components/charts/EnergyBarChart", () => ({ default: () => null }));
 
+const excel = vi.hoisted(() => ({ download: vi.fn() }));
+vi.mock("./excel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./excel")>()),
+  downloadExcel: excel.download,
+}));
+
 const nav = vi.hoisted(() => ({ search: "", replace: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/plants",
@@ -207,5 +213,30 @@ describe("인버터별 발전량·최대출력·가동률 (PMON-010, 011, 013)",
       .getAllByRole("cell")
       .map((c) => c.textContent);
     expect(Number(inv4[3])).toBeLessThan(Number(cells[3]));
+  });
+});
+
+describe("엑셀 다운로드 (PMON-014)", () => {
+  it("화면에 보이는 조회 결과를 내려받는다", async () => {
+    const user = userEvent.setup();
+    excel.download.mockResolvedValue(undefined);
+    renderPage("plant=p-haessal1&unit=year&date=2025");
+    await screen.findByRole("region", { name: "월별 발전량" });
+    await user.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+    expect(excel.download).toHaveBeenCalledWith(
+      expect.objectContaining({ unit: "year", key: "2025" }),
+    );
+  });
+
+  it("실패하면 알린다", async () => {
+    const user = userEvent.setup();
+    excel.download.mockRejectedValue(new Error("x"));
+    renderPage("plant=p-haessal1&unit=day&date=2026-12-02");
+    await screen.findByRole("region", { name: "시간대별 발전량" });
+    await user.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "엑셀 파일을 만들지 못했습니다.",
+    );
+    expect(screen.getByRole("button", { name: "엑셀 다운로드" })).toBeEnabled();
   });
 });

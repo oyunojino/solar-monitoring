@@ -3,6 +3,7 @@
 import { ApiError } from "@/api/client";
 import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
 import { conditionsQuery, type HistoryConditions } from "./conditions";
+import { ExcelButton } from "./ExcelButton";
 import { HistoryChart } from "./HistoryChart";
 import { HistorySummary } from "./HistorySummary";
 import { InverterHistoryTable } from "./InverterHistoryTable";
@@ -39,6 +40,7 @@ export function PlantMonitoring() {
         applied={applied}
         now={now}
         onSubmit={submit}
+        actions={<ExcelButton history={history.data} />}
       />
       {history.isPending ? (
         <Loading />
