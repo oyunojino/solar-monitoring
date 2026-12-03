@@ -88,7 +88,9 @@ describe("위치·날씨 (MON-005)", () => {
         /^전남 해남군 · .+ · -?\d+\.\d ℃ · 강수확률 \d+ %$/,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("11:55:12")).toBeInTheDocument();
+    expect(screen.getByText(/^마지막 업데이트/)).toHaveTextContent(
+      "마지막 업데이트 11:55:12",
+    );
   });
 });
 
@@ -182,5 +184,57 @@ describe("시간대별 발전량 (MON-015)", () => {
     const rows = within(table).getAllByRole("row");
     expect(rows[1]).toHaveTextContent(/^06시[\d,]+\.\d$/);
     expect(rows.at(-1)).toHaveTextContent(/^12시[\d,]+\.\d \(진행 중\)$/);
+  });
+});
+
+describe("인버터 현황 (MON-001, 002, 016, 017)", () => {
+  const rowOf = (name: string) =>
+    screen.getByRole("cell", { name }).closest("tr")!;
+
+  it("상태 요약과 정상 인버터의 계측값", async () => {
+    await renderPlant("p-haessal1");
+    const panel = screen.getByRole("region", {
+      name: "인버터 상태 · 최대출력 · 누적발전량",
+    });
+    expect(panel).toHaveTextContent(
+      "정상 9 · 발전 저하 1 · 누적발전량은 설치 이후 기준",
+    );
+
+    const table = within(panel).getByRole("table", { name: "인버터 현황" });
+    expect(within(table).getAllByRole("row")).toHaveLength(11);
+    const cells = within(rowOf("INV-01"))
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(cells[1]).toBe("정상");
+    expect(cells[2]).toMatch(/^[\d,]+\.\d$/);
+    expect(cells[3]).toMatch(/^3\d\d$/);
+    expect(cells[4]).toMatch(/^[\d,]+$/);
+    expect(cells[5]).toMatch(/^\d+\.\d$/);
+    expect(cells[6]).toMatch(/^[\d,]+\.\d$/);
+    expect(cells[7]).toMatch(/^\d\d:\d\d$/);
+    expect(cells[8]).toMatch(/^[\d,]+\.\d$/);
+    expect(cells[9]).toBe("11:55:12");
+    expect(within(rowOf("INV-04")).getAllByRole("cell")[1]).toHaveTextContent(
+      "발전 저하",
+    );
+  });
+
+  it("통신 두절 인버터는 OLD, 계측값은 --, 마지막 수신 시각", async () => {
+    await renderPlant("p-deulnyeok");
+    const cells = within(rowOf("INV-03"))
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(cells.slice(1, 9)).toEqual([
+      "OLD",
+      "--",
+      "--",
+      "--",
+      "--",
+      "--",
+      "--",
+      "--",
+    ]);
+    expect(cells[9]).toMatch(/^마지막 수신 10:5\d:12$/);
+    expect(screen.getByText(/^정상 9 · OLD 1 · 누적/)).toBeInTheDocument();
   });
 });

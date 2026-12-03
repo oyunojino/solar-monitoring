@@ -2,6 +2,7 @@
 
 import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
 import { HourlyEnergy } from "./HourlyEnergy";
+import { InverterTable } from "./InverterTable";
 import { MetricBand } from "./MetricBand";
 import { PlantBar } from "./PlantBar";
 import { usePlantRealtime } from "./queries";
@@ -47,6 +48,7 @@ export function RealtimeMonitoring() {
             hourlyKwh={realtime.data.hourlyEnergyKwh}
             asOfMs={realtime.dataUpdatedAt}
           />
+          <InverterTable inverters={realtime.data.inverters} />
         </>
       )}
     </div>

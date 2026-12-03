@@ -295,7 +295,11 @@ function simulateInverter(seed: PlantSeed, n: number, now: Date): InverterSim {
       dcCurrentA: outputKw > 0 ? (outputKw * 1000) / 650 : 0,
       voltage: { r: v, s: v * 1.003, t: v * 0.997 },
       current: { r: acPerPhase, s: acPerPhase * 1.01, t: acPerPhase * 0.99 },
-      temperatureC: 4 + 28 * sun * derate + (hashOf(id) % 3),
+      temperatureC:
+        4 +
+        28 * sun * derate +
+        (hashOf(id) % 30) / 10 +
+        0.6 * wiggle(`${id}t`, slotTime, 1),
     });
   }
 
@@ -303,7 +307,9 @@ function simulateInverter(seed: PlantSeed, n: number, now: Date): InverterSim {
     id,
     name,
     capacityKw,
-    baseCumulativeKwh: capacityKw * 1150 * seed.years,
+    // 인버터마다 운전 이력이 조금씩 다르다.
+    baseCumulativeKwh:
+      capacityKw * 1150 * seed.years * (0.94 + ((hashOf(id) * 37) % 80) / 1000),
     readings,
   };
 }
