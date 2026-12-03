@@ -82,3 +82,27 @@ describe("알람 요약 (DASH-002)", () => {
     );
   });
 });
+
+describe("발전소 지도 (DASH-003)", () => {
+  it("발전소마다 상태를 글자로 알리고 실시간 모니터링으로 연결한다", async () => {
+    loginAs("admin");
+    renderWithProviders(<Dashboard />);
+
+    const map = await screen.findByRole("region", { name: "발전소 지도" });
+    const outage = await within(map).findByRole("link", {
+      name: "바람골발전소 긴급",
+    });
+    expect(outage).toHaveAttribute("href", "/realtime?plant=p-baramgol");
+    expect(
+      within(map).getByRole("link", { name: "솔마루발전소 OLD" }),
+    ).toBeInTheDocument();
+    expect(
+      within(map).getByRole("link", { name: "들녘발전소 경고" }),
+    ).toBeInTheDocument();
+    // 정보 등급(발전 저하)만 있으면 정상
+    expect(
+      within(map).getByRole("link", { name: "햇살1발전소 정상" }),
+    ).toBeInTheDocument();
+    expect(within(map).getAllByRole("link")).toHaveLength(7);
+  });
+});

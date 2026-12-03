@@ -1,5 +1,6 @@
 "use client";
 
+import { PlantMap } from "./PlantMap";
 import { RecentAlarms } from "./RecentAlarms";
 import { SummaryBand } from "./SummaryBand";
 
@@ -8,7 +9,7 @@ export function Dashboard() {
     <div className="flex flex-col gap-4">
       <SummaryBand />
       <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-4 max-sm:grid-cols-1">
-        <div />
+        <PlantMap />
         <RecentAlarms />
       </div>
     </div>
