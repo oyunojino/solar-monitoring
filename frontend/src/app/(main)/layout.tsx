@@ -1,5 +1,10 @@
 import { AppShell } from "@/components/layout";
+import { AuthGate } from "@/features/auth";
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AuthGate>
+      <AppShell>{children}</AppShell>
+    </AuthGate>
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { isUnauthorized } from "@/api/client";
 import { getMe } from "@/api/session";
 import type { Role } from "@/api/types";
 
@@ -11,6 +12,8 @@ export function useMe() {
     queryKey: meQueryKey,
     queryFn: getMe,
     staleTime: Infinity,
+    // 로그인이 풀린 경우(401)는 다시 시도해도 소용없다.
+    retry: (count, error) => !isUnauthorized(error) && count < 1,
   });
 }
 

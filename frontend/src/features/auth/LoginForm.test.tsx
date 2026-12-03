@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getAccessToken } from "@/api/token";
+import { useBusinessSelection } from "@/features/business";
 import { loginAs } from "@/test/auth";
 import { renderWithProviders } from "@/test/render";
 import { LoginForm } from "./LoginForm";
@@ -109,6 +110,12 @@ describe("로그인 화면 (AUTH-003)", () => {
     await waitFor(() =>
       expect(localStorage.getItem("login:saved-id")).toBeNull(),
     );
+  });
+
+  it("로그인 화면에 오면 이전 계정의 사업자 선택을 지운다", () => {
+    useBusinessSelection.setState({ selectedId: "biz-narae" });
+    renderWithProviders(<LoginForm />);
+    expect(useBusinessSelection.getState().selectedId).toBeNull();
   });
 
   it("이미 로그인한 상태면 바로 이동한다", async () => {

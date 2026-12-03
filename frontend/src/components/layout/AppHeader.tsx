@@ -2,7 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui";
 import { findMenu } from "@/config/menu";
+import { useLogout } from "@/features/auth";
 import { ROLE_LABEL, useMe } from "@/features/session";
 import { ThemeToggle } from "@/features/theme";
 
@@ -14,6 +16,7 @@ type AppHeaderProps = {
 export function AppHeader({ tools }: AppHeaderProps) {
   const pathname = usePathname();
   const { data: me } = useMe();
+  const logout = useLogout();
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-ln bg-sf px-5 py-2.5 max-sm:px-4">
@@ -24,6 +27,9 @@ export function AppHeader({ tools }: AppHeaderProps) {
         {tools}
         <ThemeToggle />
         {me && <span className="pl-1.5 text-mu">{ROLE_LABEL[me.role]}</span>}
+        <Button onClick={() => logout.mutate()} disabled={logout.isPending}>
+          로그아웃
+        </Button>
       </div>
     </header>
   );

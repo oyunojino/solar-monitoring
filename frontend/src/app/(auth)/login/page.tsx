@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Loading } from "@/components/ui";
 import { LoginForm } from "@/features/auth";
 import { ThemeToggle } from "@/features/theme";
 
@@ -22,7 +23,7 @@ export default function LoginPage() {
             </h1>
             <p className="mt-2 text-mu">태양광 발전소 관리 서비스</p>
           </div>
-          <Suspense>
+          <Suspense fallback={<Loading />}>
             <LoginForm />
           </Suspense>
         </section>

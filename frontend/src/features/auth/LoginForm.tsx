@@ -14,7 +14,7 @@ import { Button, Input, cn } from "@/components/ui";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "./demo-accounts";
 import { safeNextPath } from "./redirect";
 import { readSavedLoginId, writeSavedLoginId } from "./saved-login-id";
-import { useLogin } from "./useAuth";
+import { useClearSession, useLogin } from "./useAuth";
 
 type FieldErrors = { loginId?: string; password?: string };
 
@@ -24,6 +24,10 @@ const noSubscribe = () => () => {};
 
 /** 저장한 아이디는 브라우저에서만 읽을 수 있어서, 읽은 뒤 폼을 다시 만든다. */
 export function LoginForm() {
+  // 로그인 화면에 오면 이전 계정의 조회 결과와 사업자 선택을 지운다.
+  const clearSession = useClearSession();
+  useEffect(() => clearSession(), [clearSession]);
+
   const savedLoginId = useSyncExternalStore(
     noSubscribe,
     readSavedLoginId,

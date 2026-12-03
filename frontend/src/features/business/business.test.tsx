@@ -9,7 +9,10 @@ import { renderWithProviders } from "@/test/render";
 import { businessQueryKey, resolveBusinessId } from "./hooks";
 import { useBusinessSelection } from "./store";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard",
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 
 const admin: Me = {
   id: "a",

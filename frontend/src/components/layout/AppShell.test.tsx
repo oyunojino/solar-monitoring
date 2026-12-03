@@ -5,7 +5,10 @@ import { renderWithProviders } from "@/test/render";
 import { AppShell } from "./AppShell";
 
 const navigation = vi.hoisted(() => ({ pathname: "/realtime" }));
-vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => navigation.pathname,
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 
 describe("AppShell", () => {
   beforeEach(() => {
@@ -26,7 +29,7 @@ describe("AppShell", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "실시간 모니터링" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("main")).toHaveTextContent("내용");
+    expect(await screen.findByText("내용")).toBeInTheDocument();
   });
 
   it("관리자는 관리 메뉴와 계정 이름을 본다", async () => {

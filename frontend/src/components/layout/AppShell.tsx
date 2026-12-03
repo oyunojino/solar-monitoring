@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { NotificationLink } from "@/features/alarm";
+import { RouteGuard } from "@/features/auth";
 import { BusinessSelect } from "@/features/business";
 import { AppHeader } from "./AppHeader";
 import { SideNav } from "./SideNav";
@@ -24,7 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           }
         />
         <main id="main" className="flex flex-col gap-4 p-6 max-lg:p-4">
-          {children}
+          <RouteGuard>{children}</RouteGuard>
         </main>
       </div>
     </div>
