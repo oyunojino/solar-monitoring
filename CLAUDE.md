@@ -12,7 +12,8 @@
 지금은 `frontend/`만 구현한다. 백엔드는 이후에 Java 21, Spring Boot, PostgreSQL + TimescaleDB, Redis로 만든다.
 
 ## 프론트엔드 기술
-Next.js(App Router), TypeScript, TanStack Query, Zustand, CSS Modules + CSS 변수, ECharts, MSW, Vitest.
+Next.js(App Router), TypeScript, TanStack Query, Zustand, Tailwind CSS v4 + CSS 변수(필요하면 CSS Modules), ECharts, MSW, Vitest.
+패키지 매니저는 Yarn 4(`frontend/`에서 `yarn`)를 쓴다. Tailwind 색상은 디자인 토큰만 쓴다(`bg-sf`, `text-tx` 등).
 업무 API는 Spring Boot가 맡을 예정이므로 Next.js에 업무 API를 만들지 않는다. 백엔드 전까지는 MSW를 쓴다.
 
 ## 진행 방식
@@ -24,7 +25,7 @@ Next.js(App Router), TypeScript, TanStack Query, Zustand, CSS Modules + CSS 변�
 
 ## 규칙
 - 회사 코드, 실데이터, 고객사 이름, 로고, 내부 명칭, 접속 정보를 넣지 않는다. 데이터는 모두 가상이다.
-- 목업의 화면 구성과 색상 토큰을 따르되, 인라인 스타일은 옮기지 말고 컴포넌트와 CSS Modules로 다시 작성한다.
+- 목업의 화면 구성과 색상 토큰을 따르되, 인라인 스타일은 옮기지 말고 컴포넌트와 Tailwind(필요하면 CSS Modules)로 다시 작성한다.
 - 상태 판정, 단위, 소수점 표시 규칙은 기능 정의서를 따르고 테스트를 작성한다.
 - 상태는 색만으로 구분하지 않고 아이콘이나 글자를 함께 쓴다.
 - 정의서와 목업이 다르거나 기준이 없으면 임의로 정하지 말고 묻는다.

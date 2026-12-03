@@ -27,7 +27,7 @@ flowchart LR
 
 ## 프론트엔드
 
-Next.js(App Router), TypeScript, TanStack Query, Zustand, CSS Modules, ECharts, MSW, Vitest
+Next.js(App Router), TypeScript, TanStack Query, Zustand, Tailwind CSS v4(+ CSS Modules), ECharts, MSW, Vitest, Yarn 4
 
 백엔드가 만들어지기 전에는 MSW 가짜 API로 개발합니다. 응답 타입은 이후 API와 테이블 설계의 기준으로 사용합니다.
 

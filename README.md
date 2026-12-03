@@ -15,7 +15,7 @@
 
 | 영역 | 기술 |
 |---|---|
-| 프론트엔드 | Next.js, TypeScript |
+| 프론트엔드 | Next.js, TypeScript, Tailwind CSS |
 | 백엔드 | Java 21, Spring Boot, JPA |
 | DB | PostgreSQL + TimescaleDB |
 | 캐시 | Redis |
@@ -34,7 +34,7 @@ docs/        기능 정의서, 아키텍처
 ## 진행 상황
 
 - [x] 0. 레포지토리 초기화, 문서
-- [ ] 1. 프론트엔드 프로젝트 설정, 테마, CI
+- [x] 1. 프론트엔드 프로젝트 설정, 테마, CI
 - [ ] 2. 공통 레이아웃, 공통 컴포넌트, 가짜 API
 - [ ] 3. 로그인, 권한
 - [ ] 4. 통합 대시보드
@@ -48,6 +48,17 @@ docs/        기능 정의서, 아키텍처
 - [ ] 12. 발전소·설비 관리, MLPE 편집
 - [ ] 13. 마이페이지, 시뮬레이터 화면
 - [ ] 14. 반응형·테마·권한 점검
+
+## 실행
+
+Node 26, Yarn 4(레포에 포함)가 필요합니다.
+
+```bash
+cd frontend
+yarn install
+yarn dev        # http://localhost:3000
+yarn lint && yarn format:check && yarn typecheck && yarn test && yarn build
+```
 
 ## 문서
 
