@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatClock,
   formatCurrent,
   formatKw,
   formatKwh,
@@ -53,5 +54,18 @@ describe("이용률 % (MON-014)", () => {
     expect(formatPercent(50.649)).toBe("50.6");
     expect(formatPercent(100)).toBe("100.0");
     expect(formatPercent(null)).toBe("0.0");
+  });
+});
+
+describe("시각", () => {
+  it("24시간 HH:MM, HH:MM:SS", () => {
+    const d = new Date(2026, 11, 3, 9, 5, 7);
+    expect(formatClock(d)).toBe("09:05");
+    expect(formatClock(d, { seconds: true })).toBe("09:05:07");
+    expect(formatClock(new Date(2026, 11, 3, 0, 0, 0))).toBe("00:00");
+  });
+
+  it("잘못된 값이면 --", () => {
+    expect(formatClock("not-a-date")).toBe("--");
   });
 });

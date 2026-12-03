@@ -66,3 +66,25 @@ export const formatPercent = (
   value: number | null | undefined,
   options?: FormatOptions,
 ) => formatNumber(value, 1, options);
+
+const clock = new Intl.DateTimeFormat("ko-KR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const clockWithSeconds = new Intl.DateTimeFormat("ko-KR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+/** 시각 "HH:MM" 또는 "HH:MM:SS" (24시간) */
+export function formatClock(
+  value: string | Date,
+  { seconds = false } = {},
+): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return OLD_TEXT;
+  return (seconds ? clockWithSeconds : clock).format(date);
+}
