@@ -1,5 +1,3 @@
-import { formatKwh } from "@/lib/format";
-
 export type HourBar = {
   hour: number;
   /** 아직 오지 않은 시간이면 null */
@@ -31,16 +29,3 @@ export function hourBars(hourlyKwh: readonly number[], asOf: Date): HourBar[] {
 }
 
 export const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}시`;
-
-/** 스크린리더용 요약. 값이 있는 시간만 읽는다. */
-export function hourlySummary(bars: readonly HourBar[]): string {
-  const parts = bars
-    .filter((b) => b.kwh !== null && (b.kwh > 0 || b.inProgress))
-    .map(
-      (b) =>
-        `${hourLabel(b.hour)} ${formatKwh(b.kwh)}${b.inProgress ? "(진행 중)" : ""}`,
-    );
-  return parts.length
-    ? `시간대별 발전량(kWh): ${parts.join(", ")}`
-    : "시간대별 발전량: 아직 발전량이 없습니다.";
-}

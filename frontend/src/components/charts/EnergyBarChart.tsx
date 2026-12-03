@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "@/features/theme";
 import { formatKwh } from "@/lib/format";
-import { type HourBar, hourLabel } from "./hourly";
+import type { ChartBar } from "./types";
 
 /** 차트 색은 디자인 토큰(CSS 변수)에서 읽어 테마를 따른다. */
 function tokenColors() {
@@ -21,7 +21,7 @@ function tokenColors() {
 
 type Colors = ReturnType<typeof tokenColors>;
 
-function chartOption(bars: readonly HourBar[], c: Colors) {
+function chartOption(bars: readonly ChartBar[], c: Colors) {
   return {
     animation: false,
     aria: { enabled: false },
@@ -29,7 +29,7 @@ function chartOption(bars: readonly HourBar[], c: Colors) {
     grid: { left: 8, right: 8, top: 24, bottom: 4, containLabel: true },
     xAxis: {
       type: "category",
-      data: bars.map((b) => hourLabel(b.hour)),
+      data: bars.map((b) => b.label),
       axisLine: { lineStyle: { color: c.ln } },
       axisTick: { show: false },
       axisLabel: { color: c.mu, fontSize: 11 },
@@ -50,8 +50,8 @@ function chartOption(bars: readonly HourBar[], c: Colors) {
       textStyle: { color: c.tx, fontSize: 12 },
       formatter: (params: { dataIndex: number }[]) => {
         const bar = bars[params[0].dataIndex];
-        if (bar.kwh === null) return `${hourLabel(bar.hour)} · 아직 없음`;
-        return `${hourLabel(bar.hour)} · ${formatKwh(bar.kwh)} kWh${bar.inProgress ? " (진행 중)" : ""}`;
+        if (bar.kwh === null) return `${bar.label} · 값 없음`;
+        return `${bar.label} · ${formatKwh(bar.kwh)} kWh${bar.inProgress ? " (진행 중)" : ""}`;
       },
     },
     series: [
@@ -75,18 +75,20 @@ function chartOption(bars: readonly HourBar[], c: Colors) {
           position: "top",
           color: c.tx,
           fontSize: 11,
-          formatter: ({ dataIndex }: { dataIndex: number }) => {
-            const kwh = bars[dataIndex].kwh;
-            return kwh === null ? "" : formatKwh(kwh);
-          },
+          formatter: ({ dataIndex }: { dataIndex: number }) =>
+            bars[dataIndex].valueLabel,
         },
       },
     ],
   };
 }
 
-/** 시간대별 발전량 막대 차트(ECharts). 화면 읽기용 요약과 표는 바깥에서 제공한다. */
-export default function EnergyBarChart({ bars }: { bars: readonly HourBar[] }) {
+/** 발전량 막대 차트(ECharts). 화면 읽기용 요약과 표는 EnergyBarFigure가 제공한다. */
+export default function EnergyBarChart({
+  bars,
+}: {
+  bars: readonly ChartBar[];
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<import("echarts/core").EChartsType | null>(null);
   const theme = useTheme((s) => s.theme);

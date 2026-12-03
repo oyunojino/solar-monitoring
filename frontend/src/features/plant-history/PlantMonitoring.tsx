@@ -3,6 +3,7 @@
 import { ApiError } from "@/api/client";
 import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
 import { conditionsQuery, type HistoryConditions } from "./conditions";
+import { HistoryChart } from "./HistoryChart";
 import { HistorySummary } from "./HistorySummary";
 import { QueryBar } from "./QueryBar";
 import { usePlantHistory } from "./queries";
@@ -52,7 +53,10 @@ export function PlantMonitoring() {
           />
         </Panel>
       ) : (
-        <HistorySummary history={history.data} />
+        <>
+          <HistorySummary history={history.data} />
+          <HistoryChart history={history.data} />
+        </>
       )}
     </div>
   );

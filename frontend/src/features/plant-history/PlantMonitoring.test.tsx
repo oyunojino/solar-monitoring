@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useBusinessSelection } from "@/features/business";
@@ -6,7 +6,7 @@ import { loginAs } from "@/test/auth";
 import { renderWithProviders } from "@/test/render";
 import { PlantMonitoring } from "./PlantMonitoring";
 
-vi.mock("@/features/realtime/EnergyBarChart", () => ({ default: () => null }));
+vi.mock("@/components/charts/EnergyBarChart", () => ({ default: () => null }));
 
 const nav = vi.hoisted(() => ({ search: "", replace: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -163,5 +163,29 @@ describe("조회 요약 (PMON-002 ~ 008, 012)", () => {
     const texts = await cells();
     expect(texts[1]).toBe("전년 대비--%비교 데이터 없음");
     expect(texts[2]).toMatch(/kWh184일 기준$/);
+  });
+});
+
+describe("기간 발전량 차트 (PMON-009)", () => {
+  it("월간은 일별 발전량, 요약과 표로도 본다", async () => {
+    renderPage("plant=p-haessal1&unit=month&date=2026-11");
+    const panel = await screen.findByRole("region", { name: "일별 발전량" });
+    expect(panel).toHaveTextContent("2026년 11월 · 단위 kWh");
+    expect(within(panel).getByRole("img")).toHaveAccessibleName(
+      /^일별 발전량\(kWh\): 1 [\d,]+\.\d, 2 /,
+    );
+    const rows = within(
+      within(panel).getByRole("table", { name: "일별 발전량" }),
+    ).getAllByRole("row");
+    expect(rows).toHaveLength(31);
+  });
+
+  it("진행 중인 년간은 점선 막대 안내", async () => {
+    renderPage("plant=p-haessal1&unit=year&date=2026");
+    const panel = await screen.findByRole("region", { name: "월별 발전량" });
+    expect(panel).toHaveTextContent("점선 막대는 진행 중인 기간");
+    expect(within(panel).getByRole("img")).toHaveAccessibleName(
+      /12월 [\d,]+\.\d\(진행 중\)$/,
+    );
   });
 });

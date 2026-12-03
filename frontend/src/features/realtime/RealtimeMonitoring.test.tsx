@@ -9,7 +9,7 @@ import { renderWithProviders } from "@/test/render";
 import { RealtimeMonitoring } from "./RealtimeMonitoring";
 
 // 차트 그림은 브라우저에서 확인한다. 테스트는 요약과 표로 본다.
-vi.mock("./EnergyBarChart", () => ({ default: () => null }));
+vi.mock("@/components/charts/EnergyBarChart", () => ({ default: () => null }));
 
 const nav = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
