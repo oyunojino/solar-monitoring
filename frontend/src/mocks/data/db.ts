@@ -1,4 +1,10 @@
-import type { Business, Me, UnreadAlarmCount } from "@/api/types";
+import type {
+  Alarm,
+  Business,
+  Me,
+  PlantSnapshot,
+  UnreadAlarmCount,
+} from "@/api/types";
 
 /** 가상 데이터. 실제 회사, 고객, 설비와 관계없다. */
 export const BUSINESSES: Business[] = [
@@ -9,8 +15,14 @@ export const BUSINESSES: Business[] = [
 /** 체험 계정. 공개 포트폴리오용이라 비밀번호도 공개한다. */
 export { DEMO_PASSWORD } from "@/features/auth/demo-accounts";
 import { DEMO_PASSWORD } from "@/features/auth/demo-accounts";
+import { PLANTS, buildAlarms, plantSnapshot } from "./plants";
 
-type Account = Me & { loginId: string; password: string };
+type Account = Me & {
+  loginId: string;
+  password: string;
+  /** 운영자: 담당 발전소, 고객: 본인 발전소. 관리자는 사업자 전체라 없음 (AUTH-002) */
+  plantIds?: string[];
+};
 
 const ACCOUNTS: Account[] = [
   {
@@ -28,6 +40,7 @@ const ACCOUNTS: Account[] = [
     name: "이운영",
     role: "operator",
     businessId: "biz-gaon",
+    plantIds: ["p-haessal1", "p-haessal2", "p-deulnyeok", "p-baramgol"],
   },
   {
     id: "u-customer",
@@ -36,13 +49,9 @@ const ACCOUNTS: Account[] = [
     name: "박고객",
     role: "customer",
     businessId: "biz-narae",
+    plantIds: ["p-narae1", "p-gangbyeon"],
   },
 ];
-
-export const UNREAD_ALARMS: Record<string, UnreadAlarmCount> = {
-  "biz-gaon": { total: 3, critical: 1, warning: 1, info: 1 },
-  "biz-narae": { total: 1, critical: 0, warning: 1, info: 0 },
-};
 
 /** 토큰 유효 시간(가짜 API 값). 실제 값은 백엔드에서 정한다. */
 export const ACCESS_TOKEN_TTL_SEC = 15 * 60;
@@ -171,5 +180,56 @@ export const db = {
 
   canAccessBusiness(me: Me, businessId: string): boolean {
     return this.businessesFor(me).some((b) => b.id === businessId);
+  },
+
+  /**
+   * 사업자 안에서 계정이 볼 수 있는 발전소 ID (AUTH-002).
+   * 관리자: 전체, 운영자: 담당, 고객: 본인. 사업자에 접근할 수 없으면 null.
+   */
+  visiblePlantIds(me: Me, businessId: string): Set<string> | null {
+    if (!this.canAccessBusiness(me, businessId)) return null;
+    const account = accounts.find((a) => a.id === me.id);
+    const inBusiness = PLANTS.filter((p) => p.businessId === businessId).map(
+      (p) => p.id,
+    );
+    const allowed = account?.plantIds;
+    return new Set(
+      allowed ? inBusiness.filter((id) => allowed.includes(id)) : inBusiness,
+    );
+  },
+
+  /** 계정이 볼 수 있는 알람(해제된 것 포함) */
+  alarmsFor(me: Me, businessId: string, now = new Date()): Alarm[] | null {
+    const ids = this.visiblePlantIds(me, businessId);
+    return ids && buildAlarms(now).filter((a) => ids.has(a.plantId));
+  },
+
+  plantSnapshots(
+    me: Me,
+    businessId: string,
+    now = new Date(),
+  ): PlantSnapshot[] | null {
+    const ids = this.visiblePlantIds(me, businessId);
+    if (!ids) return null;
+    const alarms = buildAlarms(now).filter((a) => a.resolvedAt === null);
+    return PLANTS.filter((p) => ids.has(p.id)).map((p) =>
+      plantSnapshot(
+        p,
+        alarms.filter((a) => a.plantId === p.id).map((a) => a.level),
+        now,
+      ),
+    );
+  },
+
+  unreadAlarmCount(me: Me, businessId: string): UnreadAlarmCount | null {
+    const alarms = this.alarmsFor(me, businessId);
+    if (!alarms) return null;
+    const unread = alarms.filter((a) => !a.acknowledged);
+    return {
+      total: unread.length,
+      critical: unread.filter((a) => a.level === "critical").length,
+      warning: unread.filter((a) => a.level === "warning").length,
+      info: unread.filter((a) => a.level === "info").length,
+    };
   },
 };
