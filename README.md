@@ -36,7 +36,7 @@ docs/        기능 정의서, 아키텍처
 - [x] 0. 레포지토리 초기화, 문서
 - [x] 1. 프론트엔드 프로젝트 설정, 테마, CI
 - [x] 2. 공통 레이아웃, 공통 컴포넌트, 가짜 API
-- [ ] 3. 로그인, 권한
+- [x] 3. 로그인, 권한
 - [ ] 4. 통합 대시보드
 - [ ] 5. 실시간 모니터링
 - [ ] 6. 발전소 모니터링
@@ -61,12 +61,13 @@ yarn lint && yarn format:check && yarn typecheck && yarn test && yarn build
 ```
 
 백엔드 연결 전까지 개발 서버는 가짜 API(MSW)를 씁니다(`frontend/.env.development`).
-로그인(3단계) 전에는 브라우저 콘솔에서 계정 권한을 바꿔 볼 수 있습니다.
+체험 계정(비밀번호 `demo1234`)으로 권한별 화면을 볼 수 있습니다. 로그인 화면의 버튼으로도 입력할 수 있습니다.
 
-```js
-localStorage.setItem("mock:user", "operator"); // admin | operator | customer
-location.reload();
-```
+| 아이디 | 권한 | 볼 수 있는 범위 |
+|---|---|---|
+| `admin` | 관리자 | 전체 메뉴, 사업자 전환 |
+| `operator` | 운영자 | 관리 메뉴 제외 |
+| `customer` | 고객 | 모니터링, 이력, 마이페이지 |
 
 ## 문서
 
