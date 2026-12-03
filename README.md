@@ -53,3 +53,5 @@ docs/        기능 정의서, 아키텍처
 
 - [기능 정의서](docs/feature-spec.md)
 - [아키텍처](docs/architecture.md)
+- [구현 계획](docs/plan.md)
+- [화면 목업](docs/design/README.md)

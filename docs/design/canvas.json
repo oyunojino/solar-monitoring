@@ -1,0 +1,348 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Control.dc.html": {
+      "expand": "fill",
+      "h": 1360,
+      "is_interactive": true,
+      "title": "발전소 제어 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 4260
+    },
+    "ControlLight.dc.html": {
+      "expand": "fill",
+      "h": 1360,
+      "is_interactive": true,
+      "title": "발전소 제어 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 4260
+    },
+    "ControlMobile.dc.html": {
+      "expand": "fill",
+      "h": 2300,
+      "is_interactive": true,
+      "title": "제어 · 모바일",
+      "w": 390,
+      "x": 2768,
+      "y": 5760
+    },
+    "ControlTablet.dc.html": {
+      "expand": "fill",
+      "h": 1800,
+      "is_interactive": true,
+      "title": "제어 · 태블릿",
+      "w": 834,
+      "x": 1854,
+      "y": 5760
+    },
+    "History.dc.html": {
+      "expand": "fill",
+      "h": 980,
+      "is_interactive": true,
+      "title": "알람/제어 이력 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 9720
+    },
+    "HistoryLight.dc.html": {
+      "expand": "fill",
+      "h": 980,
+      "is_interactive": true,
+      "title": "알람/제어 이력 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 9720
+    },
+    "IVScan.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "IV 스캔·기동정지 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 8400
+    },
+    "IVScanLight.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "IV 스캔·기동정지 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 8400
+    },
+    "Login.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "로그인 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 18540
+    },
+    "LoginLight.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "로그인 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 18540
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "title": "대시보드 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "MainLight.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "title": "대시보드 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "MainMobile.dc.html": {
+      "expand": "fill",
+      "h": 2000,
+      "is_interactive": true,
+      "title": "대시보드 · 모바일",
+      "w": 390,
+      "x": 0,
+      "y": 5760
+    },
+    "Mlpe.dc.html": {
+      "expand": "fill",
+      "h": 1320,
+      "is_interactive": true,
+      "title": "MLPE 정보 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 13020
+    },
+    "MlpeLight.dc.html": {
+      "expand": "fill",
+      "h": 1320,
+      "is_interactive": true,
+      "title": "MLPE 정보 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 13020
+    },
+    "MyPage.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "title": "마이페이지 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 16100
+    },
+    "MyPageLight.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "title": "마이페이지 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 16100
+    },
+    "Plant.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "발전소 모니터링 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 2900
+    },
+    "PlantAdmin.dc.html": {
+      "expand": "fill",
+      "h": 1520,
+      "is_interactive": true,
+      "title": "발전소 관리 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 14460
+    },
+    "PlantAdminLight.dc.html": {
+      "expand": "fill",
+      "h": 1520,
+      "is_interactive": true,
+      "title": "발전소 관리 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 14460
+    },
+    "PlantLight.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "발전소 모니터링 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 2900
+    },
+    "Points.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "설비 포인트 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 10820
+    },
+    "PointsLight.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "설비 포인트 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 10820
+    },
+    "Realtime.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "실시간 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 1260
+    },
+    "RealtimeCustomer.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "실시간 · 고객 계정",
+      "w": 1440,
+      "x": 3040,
+      "y": 1260
+    },
+    "RealtimeLight.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "실시간 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 1260
+    },
+    "RealtimeMobile.dc.html": {
+      "expand": "fill",
+      "h": 2200,
+      "is_interactive": true,
+      "title": "실시간 · 모바일",
+      "w": 390,
+      "x": 1384,
+      "y": 5760
+    },
+    "RealtimeTablet.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "is_interactive": true,
+      "title": "실시간 · 태블릿",
+      "w": 834,
+      "x": 470,
+      "y": 5760
+    },
+    "Rtu.dc.html": {
+      "expand": "fill",
+      "h": 1060,
+      "is_interactive": true,
+      "title": "RTU 통신 이력 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 11840
+    },
+    "RtuLight.dc.html": {
+      "expand": "fill",
+      "h": 1060,
+      "is_interactive": true,
+      "title": "RTU 통신 이력 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 11840
+    },
+    "System.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "시스템 관리 · 다크",
+      "w": 1440,
+      "x": 0,
+      "y": 17340
+    },
+    "SystemLight.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "시스템 관리 · 화이트",
+      "w": 1440,
+      "x": 1520,
+      "y": 17340
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-03T03:29:21Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "resp": {
+      "kind": "title1",
+      "maxW": 3158,
+      "text": "반응형 · 태블릿 834 / 모바일 390",
+      "w": 240,
+      "x": 0,
+      "y": 5500
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "MainLight.dc.html",
+    "Realtime.dc.html",
+    "RealtimeLight.dc.html",
+    "RealtimeCustomer.dc.html",
+    "Plant.dc.html",
+    "PlantLight.dc.html",
+    "Control.dc.html",
+    "ControlLight.dc.html",
+    "MainMobile.dc.html",
+    "RealtimeTablet.dc.html",
+    "RealtimeMobile.dc.html",
+    "ControlTablet.dc.html",
+    "ControlMobile.dc.html",
+    "IVScan.dc.html",
+    "IVScanLight.dc.html",
+    "History.dc.html",
+    "HistoryLight.dc.html",
+    "Points.dc.html",
+    "PointsLight.dc.html",
+    "Rtu.dc.html",
+    "RtuLight.dc.html",
+    "Mlpe.dc.html",
+    "MlpeLight.dc.html",
+    "PlantAdmin.dc.html",
+    "PlantAdminLight.dc.html",
+    "MyPage.dc.html",
+    "MyPageLight.dc.html",
+    "System.dc.html",
+    "SystemLight.dc.html",
+    "Login.dc.html",
+    "LoginLight.dc.html"
+  ],
+  "pages": [],
+  "title": "태양광 발전소 모니터링 UI 목업"
+}

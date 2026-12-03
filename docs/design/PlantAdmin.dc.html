@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>발전소 관리</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+.dk{--s4:#5cd0e6;--bg:#101120;--sf:#181a2d;--sf2:#222540;--ln:#3d4166;--tx:#eff0f8;--mu:#b7bbd4;--ac:#a5b4fc;--onac:#14152b;--ok:#4fd1a0;--wa:#f0b94f;--cr:#ff8a82;--old:#b4becb;--bar:#818cf8;--nav:#0b0c18;--navtx:#ffffff;--navmu:#b7bbd4;--navon:#2b2e57}
+.lt{--s4:#0e7490;--bg:#eef0f6;--sf:#ffffff;--sf2:#f3f4fa;--ln:#c3c8dc;--tx:#161a2b;--mu:#3b415a;--ac:#4338ca;--onac:#ffffff;--ok:#087048;--wa:#9a5200;--cr:#bd1f18;--old:#4e596a;--bar:#4f46e5;--nav:#1e1b4b;--navtx:#ffffff;--navmu:#c7c9ea;--navon:#38357a}
+a{color:var(--ac);text-decoration:none}a:hover{color:var(--tx)}
+table{border-collapse:collapse;width:100%}th,td{padding:12px 10px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mu);font-size:12px}th.l,td.l{text-align:left}
+select,button{max-width:100%;font:inherit;color:var(--tx);background:var(--sf2);border:1px solid var(--ln);border-radius:6px;min-height:36px;padding:0 12px}
+
+.root{container-type:inline-size;min-height:100%}.app{display:flex;min-height:100%}
+.nav{flex:0 0 208px;display:flex;flex-direction:column;gap:2px;padding:14px 10px;background:var(--nav);color:var(--navtx);border-right:1px solid var(--ln)}
+.body{flex:1;min-width:0;display:flex;flex-direction:column}.pad{padding:24px}.cq{container-type:inline-size;overflow:hidden}
+.g{display:grid;row-gap:24px;grid-template-columns:repeat(4,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.g6,.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cell{min-width:0;padding:4px 24px;box-shadow:-1px 0 0 var(--ln)}.ctl{display:grid;gap:16px;grid-template-columns:280px minmax(0,1fr);align-items:start}.inv{display:grid;grid-template-columns:minmax(0,1fr)}
+@container (max-width:900px){.app{flex-direction:column}.nav{flex:none;flex-direction:row;overflow-x:auto;white-space:nowrap;padding:8px;border-right:0;border-bottom:1px solid var(--ln)}.nav>*{flex:none;min-height:44px}.pad{padding:16px}.ctl{grid-template-columns:minmax(0,1fr)}.inv{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}}
+@container (max-width:680px){.g,.g5,.g6{grid-template-columns:repeat(2,minmax(0,1fr))}.g5>:last-child{grid-column:span 2}.g3,.inv{grid-template-columns:minmax(0,1fr)}.mt{display:none}.cell{padding:4px 16px}}
+
+.box{height:360px;overflow:auto}.box thead th{position:sticky;top:0;background:var(--sf);box-shadow:inset 0 -1px 0 var(--ln)}
+
+.dash{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 280px}@container (max-width:640px){.dash{grid-template-columns:minmax(0,1fr)}}
+
+.alist{height:470px;overflow:auto}.ilist{height:450px;overflow:auto;align-content:start}
+
+input,textarea{max-width:100%;font:inherit;color:var(--tx);background:var(--sf2);border:1px solid var(--ln);border-radius:6px;min-height:36px;padding:0 10px;box-sizing:border-box}textarea{padding:10px;width:100%}
+.strmap{display:grid;gap:16px;grid-template-columns:240px minmax(0,1fr);align-items:start}.strlist{display:flex;flex-direction:column;gap:10px}@container (max-width:760px){.strmap{grid-template-columns:minmax(0,1fr)}.strlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}@container (max-width:460px){.strlist{grid-template-columns:minmax(0,1fr)}}.lanes{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}@container (max-width:1000px){.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}}@container (max-width:520px){.lanes{grid-template-columns:minmax(0,1fr)}}
+.mx{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 280px}@container (max-width:760px){.mx{grid-template-columns:minmax(0,1fr)}}
+.box.tall{height:520px}.box.short{height:260px}.split{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.half{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}.form{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@container (max-width:900px){.split,.half{grid-template-columns:minmax(0,1fr)}}@container (max-width:480px){.form{grid-template-columns:minmax(0,1fr)}}
+</style>
+</helmet>
+<div class="root {{ theme }}" style="background:var(--bg);color:var(--tx);font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-variant-numeric:tabular-nums"><div class="app">
+<nav aria-label="주 메뉴" class="nav"><div style="font-size:16px;font-weight:700;padding:4px 12px 16px">햇살관제</div><a href="Main.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">통합 대시보드</a><a href="Realtime.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">실시간 모니터링</a><a href="Plant.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">발전소 모니터링</a><a href="Mlpe.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">MLPE 정보</a><sc-if value="{{ staff }}" hint-placeholder-val="{{ true }}"><a href="Control.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">발전소 제어</a></sc-if><sc-if value="{{ staff }}" hint-placeholder-val="{{ true }}"><a href="IVScan.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">IV 스캔·기동정지</a></sc-if><a href="History.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">알람/제어 이력</a><sc-if value="{{ staff }}" hint-placeholder-val="{{ true }}"><a href="Points.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">설비 포인트</a></sc-if><sc-if value="{{ staff }}" hint-placeholder-val="{{ true }}"><a href="Rtu.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">RTU 통신 이력</a></sc-if><sc-if value="{{ admin }}" hint-placeholder-val="{{ true }}"><a href="PlantAdmin.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navtx);font-weight:600;background:var(--navon)" aria-current="page">발전소 관리</a></sc-if><sc-if value="{{ admin }}" hint-placeholder-val="{{ true }}"><a href="System.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">시스템 관리</a></sc-if><a href="MyPage.dc.html" style="display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-size:13.5px;color:var(--navmu);font-weight:400;background:transparent">마이페이지</a></nav>
+<div class="body">
+<header style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 20px;background:var(--sf);border-bottom:1px solid var(--ln)">
+<h1 style="margin:0;font-size:18px">발전소 관리</h1>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<sc-if value="{{ admin }}" hint-placeholder-val="{{ true }}"><select aria-label="사업자 선택"><option>사업자: 가온에너지(가상)</option><option>사업자: 나래솔라(가상)</option></select></sc-if>
+<button type="button" aria-label="알림, 미확인 3건" style="display:flex;align-items:center;gap:6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 11V7a4 4 0 018 0v4l1.500 1.500h-11zM6.500 14h3"/></svg><span style="color:var(--cr);font-weight:700">미확인 3</span></button>
+<button type="button" onClick="{{ toggle }}">{{ themeLabel }}</button>
+<span style="padding-left:6px;color:var(--mu)">{{ account }}</span>
+</div></header>
+<main class="pad" style="display:flex;flex-direction:column;gap:16px"><section style="background:var(--sf);border-radius:10px;padding:20px 24px;min-width:0;"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:16px"><h2 style="margin:0;font-size:15px;font-weight:600">발전소 목록</h2><span style="font-size:12px;color:var(--mu)"></span></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><input aria-label="발전소명 검색" defaultValue="" style="width:160px"><select aria-label="지역"><option>전체 지역</option><option>전남</option><option>전북</option></select><button type="button" style="">조회</button><button type="button" style="background:var(--ac);color:var(--onac);font-weight:700;margin-left:auto">발전소 등록</button></div><div class="box short" tabindex="0"><table style="min-width:480px"><thead><tr><th class="l">발전소명</th><th class="l">위치</th><th class="">설비용량 (kW)</th><th class="l">관리</th></tr></thead><tbody><tr><td class="l">햇살1발전소</td><td class="l">전남 해남군</td><td class="">998.0</td><td class="l"><button type="button" style="">선택</button></td></tr><tr><td class="l">햇살2발전소</td><td class="l">전북 김제시</td><td class="">499.5</td><td class="l"><button type="button" style="">선택</button></td></tr><tr><td class="l">들녘발전소</td><td class="l">충남 당진시</td><td class="">1,250.0</td><td class="l"><button type="button" style="">선택</button></td></tr><tr><td class="l">바람골발전소</td><td class="l">경북 의성군</td><td class="">750.0</td><td class="l"><button type="button" style="">선택</button></td></tr><tr><td class="l">노을발전소</td><td class="l">경남 고성군</td><td class="">998.4</td><td class="l"><button type="button" style="">선택</button></td></tr><tr><td class="l">솔마루발전소</td><td class="l">강원 영월군</td><td class="">299.0</td><td class="l"><button type="button" style="">선택</button></td></tr><tr><td class="l">새벽발전소</td><td class="l">경기 여주시</td><td class="">499.0</td><td class="l"><button type="button" style="">선택</button></td></tr></tbody></table></div></section><section class="cq" style="background:var(--sf);border-radius:10px;padding:12px 24px 20px;flex:none"><div role="group" style="display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--ln);margin-bottom:16px"><button type="button" onClick="{{ ta.pick }}" aria-pressed="{{ ta.on }}" style="min-height:44px;border:0;border-radius:0;background:transparent;{{ ta.st }}">기본 정보·계약</button><button type="button" onClick="{{ td.pick }}" aria-pressed="{{ td.on }}" style="min-height:44px;border:0;border-radius:0;background:transparent;{{ td.st }}">설비 관리</button><button type="button" onClick="{{ tc.pick }}" aria-pressed="{{ tc.on }}" style="min-height:44px;border:0;border-radius:0;background:transparent;{{ tc.st }}">MLPE 구성 편집</button></div><sc-if value="{{ isA }}" hint-placeholder-val="{{ true }}"><div class="form"><label style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="color:var(--mu);font-size:12.5px">발전소명</span><input defaultValue="햇살1발전소"></label><label style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="color:var(--mu);font-size:12.5px">위치</span><input defaultValue="전남 해남군"></label><label style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="color:var(--mu);font-size:12.5px">설비용량 (kW)</span><input defaultValue="998.0"></label><label style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="color:var(--mu);font-size:12.5px">준공일</span><input defaultValue="2023.04.18"></label><label style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="color:var(--mu);font-size:12.5px">계통 연계 방식</span><select aria-label="계통 연계 방식"><option>고압 연계</option><option>저압 연계</option></select></label><label style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="color:var(--mu);font-size:12.5px">계약유형</span><select aria-label="계약유형"><option>고정가격계약</option><option>현물(SMP+REC)</option></select></label><label style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="color:var(--mu);font-size:12.5px">계약 단가 (원/kWh)</span><input defaultValue="158.0"></label><label style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="color:var(--mu);font-size:12.5px">REC 가중치</span><input defaultValue="1.0"></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" style="">취소</button><button type="button" style="background:var(--ac);color:var(--onac);font-weight:700;">저장</button></div></sc-if><sc-if value="{{ isC }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><select aria-label="설비 종류"><option>전체 종류</option><option>인버터</option><option>센서</option></select><select aria-label="연결 상태"><option>전체</option><option>연결</option><option>미연결</option></select><button type="button" style="background:var(--ac);color:var(--onac);font-weight:700;margin-left:auto">설비 등록</button></div><div class="box" tabindex="0"><table style="min-width:720px"><thead><tr><th class="l">설비 ID</th><th class="l">종류</th><th class="l">모델</th><th class="">정격</th><th class="l">연결 발전소</th><th class="l">관리</th></tr></thead><tbody><tr><td class="l">INV-01</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">INV-02</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">INV-03</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">INV-04</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">INV-05</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">INV-06</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">INV-07</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">INV-08</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">INV-09</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">INV-10</td><td class="l">인버터</td><td class="l">HS-INV100 (가상)</td><td class="">100 kW</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">SEN-01</td><td class="l">일사량 센서</td><td class="l">HS-IR1 (가상)</td><td class="">-</td><td class="l">햇살1발전소</td><td class="l"><button type="button" style="">해제</button></td></tr><tr><td class="l">SEN-02</td><td class="l">온도 센서</td><td class="l">HS-TP1 (가상)</td><td class="">-</td><td class="l">미연결</td><td class="l"><button type="button" style="">연결</button></td></tr></tbody></table></div></sc-if><sc-if value="{{ isB }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px"><div role="group" aria-label="구역 선택" style="display:flex;flex-wrap:wrap;gap:4px"><sc-for list="{{ zoneTabs }}" as="z" hint-placeholder-count="2"><button type="button" onClick="{{ z.pick }}" aria-pressed="{{ z.on }}" disabled="{{ lock }}" style="{{ z.st }}">{{ z.name }}</button></sc-for></div><sc-if value="{{ admin }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ openZone }}" disabled="{{ lock }}">+ 구역 추가</button></sc-if><span style="font-size:14px">격자 <b>{{ rows }}행 × {{ cols }}열</b></span><sc-if value="{{ admin }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ openEdit }}" disabled="{{ lock }}">구역 편집</button></sc-if><span style="margin-left:auto;color:var(--mu)">HS-600M (가상) · 600 W · 연결 {{ mapped }} / {{ total }}</span></div><sc-if value="{{ adding }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="새 구역 추가" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:2px solid var(--ac);border-radius:8px;padding:12px 16px;margin-bottom:16px"><label>구역명 <input value="{{ zName }}" onChange="{{ setZName }}" style="width:140px"></label><label>행 <input value="{{ zRows }}" onChange="{{ setZRows }}" type="number" min="1" max="8" style="width:64px"></label><label>열 <input value="{{ zCols }}" onChange="{{ setZCols }}" type="number" min="1" max="12" style="width:64px"></label><span role="status" style="color:var(--wa)">{{ zError }}</span><span style="margin-left:auto;display:flex;gap:8px"><button type="button" onClick="{{ closeZone }}">취소</button><button type="button" onClick="{{ addZone }}" disabled="{{ zInvalid }}" style="{{ zSt }}">추가</button></span></div></sc-if><sc-if value="{{ zEditing }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="구역 편집" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:2px solid var(--ac);border-radius:8px;padding:12px 16px;margin-bottom:16px"><b>{{ zoneName }} 편집</b><label>구역명 <input value="{{ eName }}" onChange="{{ setEName }}" maxLength="20" style="width:140px"></label><label>행 <input value="{{ rows }}" onChange="{{ setRows }}" type="number" min="1" max="8" style="width:64px"></label><label>열 <input value="{{ cols }}" onChange="{{ setCols }}" type="number" min="1" max="12" style="width:64px"></label><span role="status" style="color:var(--wa)">{{ eError }}</span><span style="margin-left:auto;display:flex;gap:8px"><button type="button" onClick="{{ cancelEdit }}">취소</button><button type="button" onClick="{{ saveEdit }}" disabled="{{ eInvalid }}" style="{{ eSt }}">완료</button></span></div></sc-if><sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:2px solid var(--ac);border-radius:8px;padding:12px 16px;margin-bottom:16px"><div style="flex:1 1 280px"><div style="font-size:16px;font-weight:700">{{ guideTitle }}</div><div style="color:var(--mu);margin-top:4px">{{ help }}</div></div><sc-if value="{{ isNew }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="연결 방식" style="display:flex;gap:4px"><button type="button" onClick="{{ useDrag }}" aria-pressed="{{ isDrag }}" style="{{ dragSt }}">1. 드래그로 긋기</button><button type="button" onClick="{{ useOne }}" aria-pressed="{{ isOne }}" style="{{ oneSt }}">2. 하나씩 누르기</button></div></sc-if><sc-if value="{{ canReset }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ resetNow }}" style="color:var(--cr);border-color:var(--cr)">초기화</button></sc-if><button type="button" onClick="{{ cancel }}">취소</button><button type="button" onClick="{{ done }}" disabled="{{ noDone }}" style="background:var(--ac);color:var(--onac);font-weight:700">완료</button></div></sc-if><div class="cq"><div class="strmap"><div class="strlist"><sc-for list="{{ strings }}" as="s" hint-placeholder-count="3"><div style="{{ s.box }}"><div style="min-width:0"><div style="font-size:16px;font-weight:700">{{ s.name }}</div><div style="margin-top:4px">{{ s.info }}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" onClick="{{ s.start }}" disabled="{{ lock }}" style="{{ s.btn }}">{{ s.label }}</button></div></div></sc-for></div><div style="min-width:0"><div tabindex="0" style="overflow:auto;max-height:600px;background:var(--bg);border-radius:8px;padding:16px"><div onPointerMove="{{ move }}" onPointerUp="{{ stop }}" onPointerLeave="{{ stop }}" onPointerCancel="{{ stop }}" style="{{ area }}"><sc-for list="{{ slots }}" as="c" hint-placeholder-count="40"><button type="button" data-k="{{ c.k }}" onPointerDown="{{ c.down }}" onClick="{{ c.click }}" onDoubleClick="{{ c.remove }}" onKeyDown="{{ c.key }}" disabled="{{ c.off }}" aria-label="{{ c.aria }}" style="{{ c.st }}"><span style="display:flex;justify-content:space-between;width:100%;font-size:10.5px;line-height:1"><span>{{ c.tag }}</span><b>{{ c.mark }}</b></span><span style="font-size:17px;font-weight:700;line-height:1">{{ c.big }}</span><span style="font-size:10.5px;line-height:1">{{ c.id }}</span></button></sc-for></div></div><p style="color:var(--mu);margin:12px 0 0">큰 숫자는 스트링 안의 연결 순서이고, 화살표는 다음 모듈 방향입니다.</p></div></div></div></sc-if></section></main></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["dk", "lt"], "default": "dk"}, "role": {"editor": "enum", "options": ["admin", "operator", "customer"], "default": "admin"}, "$preview": {"width": 1440, "height": 1520}}'>
+class Component extends DCLogic {
+renderVals() {
+const theme = this.state?.theme ?? this.props.theme ?? 'dk';
+const role = this.props.role ?? 'admin';
+const account = {admin:'관리자 계정', operator:'운영자 계정', customer:'고객 계정'}[role];
+const tabn = this.state?.tab ?? 'a';
+const tb = (k) => ({ on: tabn === k, st: tabn === k ? 'box-shadow:inset 0 -3px 0 var(--ac);font-weight:700' : 'color:var(--mu)', pick: () => this.setState({ tab: k }) });
+const S = this.state ?? {};
+const key = (r, c) => r + '-' + c;
+const seq = (r, rev) => [0, 1, 2, 3, 4, 5, 6, 7].map((c) => key(r, rev ? 7 - c : c));
+const first = { 1: [...seq(0, false), ...seq(1, true)], 2: [...seq(2, false), ...seq(3, true).slice(0, 4)], 3: [...seq(3, true).slice(4), ...seq(4, false).slice(0, 4)], 4: [] };
+const blank = () => ({ 1: [], 2: [], 3: [], 4: [] });
+const zones = S.zones ?? [{ name: 'A구역', rows: 6, cols: 8, saved: first }, { name: 'B구역', rows: 4, cols: 8, saved: blank() }];
+const zi = S.zi ?? 0;
+const { saved } = zones[zi];
+const zEditing = !!S.zEdit;
+const rows = zEditing ? S.eRows : zones[zi].rows, cols = zEditing ? S.eCols : zones[zi].cols;
+const patch = (p) => zones.map((z, i) => (i === zi ? { ...z, ...p } : z));
+const edit_ = S.editing ?? 0, draft = S.draft ?? [];
+const chains = edit_ ? { ...saved, [edit_]: draft } : saved;
+const col = { 1: 'var(--wa)', 2: 'var(--ok)', 3: 'var(--bar)', 4: 'var(--s4)' };
+const tint = (n, p) => 'background:color-mix(in srgb, ' + col[n] + ' ' + p + '%, var(--sf));';
+const rc = (k) => k.split('-').map(Number);
+const arrow = (a, b) => { const [r1, c1] = rc(a), [r2, c2] = rc(b); return r1 === r2 ? (c2 > c1 ? '→' : '←') : c1 === c2 ? (r2 > r1 ? '↓' : '↑') : r2 > r1 ? (c2 > c1 ? '↘' : '↙') : (c2 > c1 ? '↗' : '↖'); };
+const isReset = !!edit_ && !!S.reset;
+const isNew = !!edit_ && (saved[edit_].length === 0 || isReset);
+const method = isNew ? (S.method ?? 'drag') : 'one';
+// 드래그 중에는 화면 갱신보다 입력이 빠를 수 있어 최신 목록을 따로 보관한다
+const cur = () => this.buf ?? draft;
+const push = (list) => { this.buf = list; this.setState({ draft: list }); };
+const taken = (k) => [1, 2, 3, 4].some((n) => n !== edit_ && saved[n].includes(k));
+const visit = (k) => {
+  let list = [...cur()];
+  if (list.length > 1 && list[list.length - 2] === k) { list.pop(); push(list); return; }
+  if (!list.length) { if (!taken(k)) push([k]); return; }
+  if (list.includes(k)) return;
+  let [r1, c1] = list[list.length - 1].split('-').map(Number);
+  const [r2, c2] = k.split('-').map(Number);
+  while (r1 !== r2 || c1 !== c2) {
+    r1 += Math.sign(r2 - r1); c1 += Math.sign(c2 - c1);
+    const n = r1 + '-' + c1;
+    if (!taken(n) && !list.includes(n)) list.push(n);
+  }
+  push(list);
+};
+this.buf = draft;
+const removeAt = (k) => {
+  // 방금 첫 번째 누름으로 추가한 칸은 두 번 누르기로 바로 지우지 않는다
+  if (this.added && this.added.k === k && Date.now() - this.added.t < 600) return;
+  if (cur().includes(k)) push(cur().filter((x) => x !== k));
+};
+const addOne = (k) => { if (!cur().includes(k) && !taken(k)) { this.added = { k, t: Date.now() }; push([...cur(), k]); } };
+const slots = [];
+for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+  const k = key(r, c), s = [1, 2, 3, 4].find((n) => chains[n].includes(k)), i = s ? chains[s].indexOf(k) : -1;
+  const id = 'MD-' + String(zi * 100 + r * 12 + c + 1).padStart(4, '0');
+  const next = s ? chains[s][i + 1] : null;
+  const other = edit_ && s && s !== edit_;
+  slots.push({ k, down: (e) => { if (!edit_ || other || method !== 'drag' || e.button > 0) return; e.preventDefault(); if (cur().includes(k)) { this.dragging = cur()[cur().length - 1] === k; return; } this.dragging = true; this.added = { k, t: Date.now() }; visit(k); },
+    remove: () => { if (edit_ && !other) removeAt(k); }, key: (e) => { if (edit_ && !other && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); this.added = null; removeAt(k); } },
+    tag: s ? 'S' + s : '', mark: s ? (next ? arrow(k, next) : '끝') : '', big: s ? String(i + 1) : (edit_ ? '+' : '-'), id,
+    off: !edit_ || !!other,
+    aria: (r + 1) + '행 ' + (c + 1) + '열, ' + id + (s ? ', 스트링 ' + s + ', 순서 ' + (i + 1) : ', 미연결'),
+    st: 'height:64px;min-width:0;padding:5px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:6px;color:var(--tx);opacity:' + (other ? '.35' : '1') + ';cursor:' + (edit_ && !other ? (method === 'drag' ? 'crosshair' : 'pointer') : 'default') + ';user-select:none;touch-action:' + (edit_ ? (method === 'drag' ? 'none' : 'manipulation') : 'auto') + ';' + (s ? tint(s, 26) + 'border:2px solid ' + col[s] : 'background:var(--sf);border:2px dashed var(--mu)'),
+    click: (e) => { if (edit_ && !other && !s && (method === 'one' || e?.detail === 0) && !(e?.detail > 1)) addOne(k); } });
+}
+const strings = [1, 2, 3, 4].map((n) => ({ name: '스트링 ' + n, info: chains[n].length + '개 · ' + (chains[n].length * 0.6).toFixed(1) + ' kW',
+  box: 'display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:8px;border-left:10px solid ' + col[n] + ';' + tint(n, edit_ === n ? 30 : 12),
+  btn: edit_ ? 'opacity:.4' : '', label: saved[n].length ? '편집' : '연결 시작', start: () => { this.setState({ adding: false }); this.buf = [...saved[n]]; this.dragging = false; this.added = null; this.setState({ editing: n, draft: [...saved[n]], method: 'drag', reset: false }); } }));
+const clamp = (v, max) => Math.min(max, Math.max(1, parseInt(v, 10) || 1));
+const zName = (S.zName ?? '').trim();
+const zError = !zName ? '구역명을 입력하세요.' : zones.some((z) => z.name === zName) ? '이미 있는 구역명입니다.' : '';
+const cut = Object.values(saved).flat().filter((k) => { const [r, c] = k.split('-').map(Number); return r >= rows || c >= cols; }).length;
+const eName = S.eName ?? '', newName = eName.trim();
+const nameError = !newName ? '구역명을 입력하세요.' : zones.some((z, i) => i !== zi && z.name === newName) ? '이미 있는 구역명입니다.' : '';
+const eError = !zEditing ? '' : nameError ? nameError : cut ? '연결된 모듈 ' + cut + '개가 격자 밖으로 나갑니다. 먼저 연결을 해제하세요.' : '';
+const edit = { eName, setEName: (e) => this.setState({ eName: e.target.value }), zEditing, zoneName: zones[zi].name, eError, eInvalid: !!eError, lock: !!S.editing || zEditing,
+  eSt: eError ? 'opacity:.5' : 'background:var(--ac);color:var(--onac);font-weight:700',
+  openEdit: () => this.setState({ zEdit: true, adding: false, eName: zones[zi].name, eRows: zones[zi].rows, eCols: zones[zi].cols }),
+  cancelEdit: () => this.setState({ zEdit: false }),
+  saveEdit: () => { if (!eError) this.setState({ zones: patch({ name: newName, rows, cols }), zEdit: false }); },
+  rows, cols, slots, strings, busy: !!edit_, isNew, noDone: isNew && !isReset && draft.length === 0,
+  canReset: !!edit_ && !isNew && draft.length > 0, resetNow: () => { this.buf = []; this.added = null; this.setState({ draft: [], method: 'drag', reset: true }); },
+  guideTitle: '스트링 ' + edit_ + (isReset ? ' 초기화 후 다시 연결 중 · ' : isNew ? ' 새로 연결 중 · ' : ' 편집 중 · ') + draft.length + '개',
+  help: (method === 'drag' ? '첫 모듈에서 누른 채 연결 순서대로 끌어 주세요.' : isNew ? '첫 번째 모듈부터 연결 순서대로 하나씩 누르세요.' : '빈 칸을 누르면 마지막 순서로 추가됩니다.') + ' 연결된 모듈을 두 번 누르면 삭제됩니다.' + (isReset ? ' 취소하면 초기화 전 구성이 돌아옵니다.' : ''),
+  isDrag: method === 'drag', isOne: method === 'one',
+  dragSt: method === 'drag' ? 'box-shadow:inset 0 0 0 2px var(--ac);font-weight:700' : '', oneSt: method === 'one' ? 'box-shadow:inset 0 0 0 2px var(--ac);font-weight:700' : '',
+  useDrag: () => this.setState({ method: 'drag' }), useOne: () => this.setState({ method: 'one' }),
+  move: (e) => { if (!this.dragging) return; if (e.buttons === 0) { this.dragging = false; return; } const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-k]'); if (el && el.dataset.k !== cur()[cur().length - 1]) visit(el.dataset.k); },
+  stop: () => { this.dragging = false; },
+  area: 'display:grid;gap:6px;justify-content:safe center;grid-template-columns:repeat(' + cols + ',76px)',
+  mapped: slots.filter((x) => x.tag).length, total: rows * cols,
+  setRows: (e) => this.setState({ eRows: clamp(e.target.value, 8) }), setCols: (e) => this.setState({ eCols: clamp(e.target.value, 12) }),
+  zoneTabs: zones.map((z, i) => ({ name: z.name, on: i === zi, st: i === zi ? 'box-shadow:inset 0 0 0 2px var(--ac);font-weight:700' : '', pick: () => this.setState({ zi: i }) })),
+  adding: !!S.adding, zName: S.zName ?? '', zRows: S.zRows ?? 4, zCols: S.zCols ?? 8, zError, zInvalid: !!zError,
+  zSt: zError ? 'opacity:.5' : 'background:var(--ac);color:var(--onac);font-weight:700',
+  openZone: () => this.setState({ adding: true, zName: ['A','B','C','D','E','F','G','H','I','J','K','L'].map((x) => x + '구역').find((n) => !zones.some((z) => z.name === n)) ?? '', zRows: 4, zCols: 8 }), closeZone: () => this.setState({ adding: false }),
+  setZName: (e) => this.setState({ zName: e.target.value }), setZRows: (e) => this.setState({ zRows: clamp(e.target.value, 8) }), setZCols: (e) => this.setState({ zCols: clamp(e.target.value, 12) }),
+  addZone: () => { if (zError) return; this.setState({ zones: [...zones, { name: zName, rows: S.zRows ?? 4, cols: S.zCols ?? 8, saved: blank() }], zi: zones.length, adding: false }); },
+  cancel: () => this.setState({ editing: 0, draft: [] }),
+  done: () => this.setState({ zones: patch({ saved: { ...saved, [edit_]: cur() } }), editing: 0, draft: [] }) };
+
+return { ta: tb('a'), tc: tb('b'), isA: tabn === 'a', isB: tabn === 'b', td: tb('c'), isC: tabn === 'c', ...edit, theme, account, admin: role === 'admin', staff: role !== 'customer',
+themeLabel: theme === 'dk' ? '화이트 모드로' : '다크 모드로',
+toggle: () => this.setState({ theme: theme === 'dk' ? 'lt' : 'dk' }) };
+}
+}
+</script>
+</body>
+</html>
