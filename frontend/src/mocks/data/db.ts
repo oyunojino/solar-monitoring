@@ -7,7 +7,8 @@ export const BUSINESSES: Business[] = [
 ];
 
 /** 체험 계정. 공개 포트폴리오용이라 비밀번호도 공개한다. */
-export const DEMO_PASSWORD = "demo1234";
+export { DEMO_PASSWORD } from "@/features/auth/demo-accounts";
+import { DEMO_PASSWORD } from "@/features/auth/demo-accounts";
 
 type Account = Me & { loginId: string; password: string };
 
