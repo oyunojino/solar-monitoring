@@ -1,0 +1,68 @@
+/**
+ * 숫자 표시 규칙 (기능 정의서 MON-009 ~ MON-014)
+ * - 천단위 쉼표
+ * - 값이 없으면 0으로 표시 (예: 0.0)
+ * - 통신 비정상(OLD)이면 "--"
+ * - 반올림은 표시할 때만 한다. 계산은 원값으로 한다.
+ */
+export const OLD_TEXT = "--";
+
+type FormatOptions = {
+  /** 통신 비정상(OLD)이면 값 대신 "--" */
+  old?: boolean;
+};
+
+const formatters = new Map<number, Intl.NumberFormat>();
+
+function formatter(digits: number): Intl.NumberFormat {
+  let f = formatters.get(digits);
+  if (!f) {
+    f = new Intl.NumberFormat("ko-KR", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      signDisplay: "negative",
+    });
+    formatters.set(digits, f);
+  }
+  return f;
+}
+
+export function formatNumber(
+  value: number | null | undefined,
+  digits: number,
+  { old = false }: FormatOptions = {},
+): string {
+  if (old) return OLD_TEXT;
+  const n = typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return formatter(digits).format(n);
+}
+
+/** 출력 kW: 소수 첫째 자리 (MON-009) */
+export const formatKw = (
+  value: number | null | undefined,
+  options?: FormatOptions,
+) => formatNumber(value, 1, options);
+
+/** 발전량 kWh: 소수 첫째 자리 (MON-010) */
+export const formatKwh = (
+  value: number | null | undefined,
+  options?: FormatOptions,
+) => formatNumber(value, 1, options);
+
+/** 전압 V: 정수 (MON-012) */
+export const formatVoltage = (
+  value: number | null | undefined,
+  options?: FormatOptions,
+) => formatNumber(value, 0, options);
+
+/** 전류 A: 정수 (MON-013) */
+export const formatCurrent = (
+  value: number | null | undefined,
+  options?: FormatOptions,
+) => formatNumber(value, 0, options);
+
+/** 비율 %: 소수 첫째 자리 (MON-014) */
+export const formatPercent = (
+  value: number | null | undefined,
+  options?: FormatOptions,
+) => formatNumber(value, 1, options);

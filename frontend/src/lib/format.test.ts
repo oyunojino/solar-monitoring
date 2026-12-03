@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import {
+  formatCurrent,
+  formatKw,
+  formatKwh,
+  formatPercent,
+  formatVoltage,
+} from "./format";
+
+describe("kW, kWh (MON-009, MON-010)", () => {
+  it.each([
+    [2526.14, "2,526.1"],
+    [2526.15, "2,526.2"],
+    [1234567.89, "1,234,567.9"],
+    [0, "0.0"],
+    [0.04, "0.0"],
+    [-0.04, "0.0"],
+    [12, "12.0"],
+  ])("%s → %s", (value, expected) => {
+    expect(formatKw(value)).toBe(expected);
+    expect(formatKwh(value)).toBe(expected);
+  });
+
+  it.each([null, undefined, Number.NaN, Number.POSITIVE_INFINITY])(
+    "값이 없으면(%s) 0.0",
+    (v) => {
+      expect(formatKw(v)).toBe("0.0");
+      expect(formatKwh(v)).toBe("0.0");
+    },
+  );
+});
+
+describe("전압 V, 전류 A (MON-012, MON-013)", () => {
+  it("정수로 반올림하고 천단위 쉼표를 붙인다", () => {
+    expect(formatVoltage(380.4)).toBe("380");
+    expect(formatVoltage(380.5)).toBe("381");
+    expect(formatCurrent(1234.6)).toBe("1,235");
+  });
+
+  it("값이 없으면 0", () => {
+    expect(formatVoltage(null)).toBe("0");
+    expect(formatCurrent(undefined)).toBe("0");
+  });
+
+  it("OLD면 --", () => {
+    expect(formatVoltage(380, { old: true })).toBe("--");
+    expect(formatCurrent(null, { old: true })).toBe("--");
+  });
+});
+
+describe("이용률 % (MON-014)", () => {
+  it("소수 첫째 자리", () => {
+    expect(formatPercent(50.649)).toBe("50.6");
+    expect(formatPercent(100)).toBe("100.0");
+    expect(formatPercent(null)).toBe("0.0");
+  });
+});
