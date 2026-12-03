@@ -28,6 +28,11 @@
   --color-navmu: var(--navmu);
   --color-navon: var(--navon);
 
+  /* 목업 기준: 680px 이하 모바일, 900px 이하 태블릿(메뉴가 가로 줄로 바뀜) */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 681px;
+  --breakpoint-lg: 901px;
+
   --font-sans:
     var(--font-plex), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
