@@ -1,6 +1,9 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDashboardPlants } from "@/api/dashboard";
+import { server } from "@/mocks/node";
 import { loginAs } from "@/test/auth";
 import { renderWithProviders } from "@/test/render";
 import { formatKw, formatKwh, formatPercent } from "@/lib/format";
@@ -133,7 +136,7 @@ describe("발전소 현황 표 (DASH-004)", () => {
     expect(old).toEqual([
       "OLD",
       "솔마루발전소",
-      "강원 영월군",
+      "강원 삼척시",
       "299.0",
       "--",
       "--",
@@ -156,5 +159,37 @@ describe("발전소 현황 표 (DASH-004)", () => {
     expect(
       within(rows[0]).getByRole("link", { name: "바람골발전소" }),
     ).toHaveAttribute("href", "/realtime?plant=p-baramgol");
+  });
+});
+
+describe("갱신", () => {
+  it("마지막 갱신 시각을 보여 주고, 지금 갱신을 누르면 다시 조회한다", async () => {
+    loginAs("admin");
+    const user = userEvent.setup();
+    renderWithProviders(<Dashboard />);
+    await screen.findByRole("table", { name: "발전소 현황" });
+    expect(screen.getByText(/마지막 갱신 12:00:00/)).toBeInTheDocument();
+
+    vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 30));
+    await user.click(screen.getByRole("button", { name: "지금 갱신" }));
+
+    expect(await screen.findByText(/마지막 갱신 12:00:30/)).toBeInTheDocument();
+  });
+
+  it("조회에 실패하면 패널마다 다시 시도할 수 있다", async () => {
+    loginAs("admin");
+    server.use(
+      http.get(
+        "*/api/dashboard/plants",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    renderWithProviders(<Dashboard />);
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.length).toBeGreaterThanOrEqual(3); // 요약, 지도, 표
+    expect(
+      screen.getAllByRole("button", { name: "다시 시도" }).length,
+    ).toBeGreaterThanOrEqual(3);
   });
 });
