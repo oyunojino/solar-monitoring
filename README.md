@@ -35,7 +35,7 @@ docs/        기능 정의서, 아키텍처
 
 - [x] 0. 레포지토리 초기화, 문서
 - [x] 1. 프론트엔드 프로젝트 설정, 테마, CI
-- [ ] 2. 공통 레이아웃, 공통 컴포넌트, 가짜 API
+- [x] 2. 공통 레이아웃, 공통 컴포넌트, 가짜 API
 - [ ] 3. 로그인, 권한
 - [ ] 4. 통합 대시보드
 - [ ] 5. 실시간 모니터링
@@ -58,6 +58,14 @@ cd frontend
 yarn install
 yarn dev        # http://localhost:3000
 yarn lint && yarn format:check && yarn typecheck && yarn test && yarn build
+```
+
+백엔드 연결 전까지 개발 서버는 가짜 API(MSW)를 씁니다(`frontend/.env.development`).
+로그인(3단계) 전에는 브라우저 콘솔에서 계정 권한을 바꿔 볼 수 있습니다.
+
+```js
+localStorage.setItem("mock:user", "operator"); // admin | operator | customer
+location.reload();
 ```
 
 ## 문서
