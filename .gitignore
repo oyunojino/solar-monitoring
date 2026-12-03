@@ -9,6 +9,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!frontend/.env.development
 
 # Node / Next.js
 node_modules/

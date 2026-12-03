@@ -4,3 +4,4 @@ node_modules
 coverage
 yarn.lock
 next-env.d.ts
+public/mockServiceWorker.js

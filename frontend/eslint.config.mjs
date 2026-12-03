@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "coverage/**",
     ".yarn/**",
+    "public/mockServiceWorker.js",
     "next-env.d.ts",
   ]),
 ]);

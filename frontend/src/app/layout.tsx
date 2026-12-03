@@ -3,6 +3,7 @@ import { IBM_Plex_Sans_KR } from "next/font/google";
 import { cookies } from "next/headers";
 import { THEME_COOKIE, ThemeProvider, parseTheme } from "@/features/theme";
 import "./globals.css";
+import { Providers } from "./providers";
 
 const plex = IBM_Plex_Sans_KR({
   weight: ["400", "500", "600", "700"],
@@ -23,7 +24,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" data-theme={theme} className={plex.variable}>
       <body>
-        <ThemeProvider initialTheme={theme}>{children}</ThemeProvider>
+        <ThemeProvider initialTheme={theme}>
+          <Providers>{children}</Providers>
+        </ThemeProvider>
       </body>
     </html>
   );
