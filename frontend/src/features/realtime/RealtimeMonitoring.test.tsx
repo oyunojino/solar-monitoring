@@ -8,6 +8,9 @@ import { loginAs } from "@/test/auth";
 import { renderWithProviders } from "@/test/render";
 import { RealtimeMonitoring } from "./RealtimeMonitoring";
 
+// 차트 그림은 브라우저에서 확인한다. 테스트는 요약과 표로 본다.
+vi.mock("./EnergyBarChart", () => ({ default: () => null }));
+
 const nav = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/realtime",
@@ -163,5 +166,21 @@ describe("발전 지표 (MON-009 ~ 014)", () => {
     expect(metric("전압")).toMatch(/^전압3\d\dV10 V 이상 평균$/);
     expect(metric("전류")).toMatch(/^전류[\d,]+A인버터 합산$/);
     expect(metric("일사량")).toMatch(/^일사량[\d,]+W\/m²경사면$/);
+  });
+});
+
+describe("시간대별 발전량 (MON-015)", () => {
+  it("요약을 이미지 이름으로 읽고, 표로도 볼 수 있다", async () => {
+    await renderPlant("p-haessal1");
+    const panel = screen.getByRole("region", { name: "시간대별 발전량" });
+    const chart = within(panel).getByRole("img");
+    expect(chart).toHaveAccessibleName(
+      /^시간대별 발전량\(kWh\): 06시 [\d,]+\.\d, .*, 12시 [\d,]+\.\d\(진행 중\)$/,
+    );
+
+    const table = within(panel).getByRole("table", { name: "시간대별 발전량" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent(/^06시[\d,]+\.\d$/);
+    expect(rows.at(-1)).toHaveTextContent(/^12시[\d,]+\.\d \(진행 중\)$/);
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
+import { HourlyEnergy } from "./HourlyEnergy";
 import { MetricBand } from "./MetricBand";
 import { PlantBar } from "./PlantBar";
 import { usePlantRealtime } from "./queries";
@@ -40,7 +41,13 @@ export function RealtimeMonitoring() {
       ) : realtime.isError ? (
         <ErrorState onRetry={() => realtime.refetch()} />
       ) : (
-        <MetricBand realtime={realtime.data} />
+        <>
+          <MetricBand realtime={realtime.data} />
+          <HourlyEnergy
+            hourlyKwh={realtime.data.hourlyEnergyKwh}
+            asOfMs={realtime.dataUpdatedAt}
+          />
+        </>
       )}
     </div>
   );
