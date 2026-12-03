@@ -4,6 +4,7 @@ import type {
   Me,
   PlantListItem,
   PlantRealtime,
+  PeriodUnit,
   PlantSnapshot,
   UnreadAlarmCount,
 } from "@/api/types";
@@ -17,6 +18,7 @@ export const BUSINESSES: Business[] = [
 /** 체험 계정. 공개 포트폴리오용이라 비밀번호도 공개한다. */
 export { DEMO_PASSWORD } from "@/features/auth/demo-accounts";
 import { DEMO_PASSWORD } from "@/features/auth/demo-accounts";
+import { type HistoryResult, plantHistory } from "./history";
 import { PLANTS, buildAlarms, simulatePlant } from "./plants";
 
 type Account = Me & {
@@ -215,7 +217,7 @@ export const db = {
     if (!ids) return null;
     const alarms = buildAlarms(now);
     return PLANTS.filter((p) => ids.has(p.id)).map(
-      (p) => simulatePlant(p, alarms, now).snapshot,
+      (p) => simulatePlant(p, alarms, now, { withCumulative: false }).snapshot,
     );
   },
 
@@ -224,7 +226,12 @@ export const db = {
     const ids = this.visiblePlantIds(me, businessId);
     if (!ids) return null;
     return PLANTS.filter((p) => ids.has(p.id))
-      .map(({ id, name, capacityKw }) => ({ id, name, capacityKw }))
+      .map(({ id, name, capacityKw, installedOn }) => ({
+        id,
+        name,
+        capacityKw,
+        installedOn,
+      }))
       .sort((a, b) => a.name.localeCompare(b.name, "ko"));
   },
 
@@ -239,6 +246,21 @@ export const db = {
     if (!this.visiblePlantIds(me, seed.businessId)?.has(plantId))
       return "forbidden";
     return simulatePlant(seed, buildAlarms(now), now).realtime;
+  },
+
+  /** 발전소 기간 조회. 볼 수 없는 발전소면 "forbidden", 없으면 "not_found" */
+  plantHistory(
+    me: Me,
+    plantId: string,
+    unit: PeriodUnit,
+    key: string,
+    now = new Date(),
+  ): HistoryResult | "forbidden" | "not_found" {
+    const seed = PLANTS.find((p) => p.id === plantId);
+    if (!seed) return "not_found";
+    if (!this.visiblePlantIds(me, seed.businessId)?.has(plantId))
+      return "forbidden";
+    return plantHistory(seed, unit, key, now);
   },
 
   unreadAlarmCount(me: Me, businessId: string): UnreadAlarmCount | null {

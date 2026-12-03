@@ -4,8 +4,15 @@ import type {
   OperationStatus,
   VoltageType,
 } from "@/domain/monitoring/rules";
+import type { PeriodUnit } from "@/domain/monitoring/period";
 
-export type { GridStatus, InverterStatus, OperationStatus, VoltageType };
+export type {
+  GridStatus,
+  InverterStatus,
+  OperationStatus,
+  PeriodUnit,
+  VoltageType,
+};
 
 /**
  * API 응답 타입. 백엔드(Spring Boot) API와 테이블 설계의 기준으로 쓴다.
@@ -121,6 +128,8 @@ export type PlantListItem = {
   id: string;
   name: string;
   capacityKw: number;
+  /** 설치일(YYYY-MM-DD). 기간 조회는 이날부터 */
+  installedOn: string;
 };
 
 /** 날씨(MON-005). 실제 값은 백엔드가 기상청 Open API에서 받아 준다. */
@@ -189,4 +198,60 @@ export type PlantRealtime = {
   /** 0~23시 구간 발전량 (MON-015) */
   hourlyEnergyKwh: number[];
   inverters: InverterRealtime[];
+};
+
+/* ---------- 발전소 모니터링(기간 조회) ---------- */
+
+/** 기간 막대 하나: 일간은 시, 월간은 일, 년간은 월 */
+export type HistoryBucket = {
+  /** 구간 시작 시각 */
+  start: string;
+  /** 아직 오지 않았거나 설치 전이면 null */
+  energyKwh: number | null;
+  inProgress: boolean;
+};
+
+export type InverterHistory = {
+  id: string;
+  name: string;
+  /** 선택 기간 발전량 (PMON-010) */
+  energyKwh: number;
+  /** 선택 기간 최대출력과 발생 일시 (PMON-011) */
+  maxOutput: { kw: number; at: string | null };
+  /** 가동률(%) (PMON-013). 발전 가능 시간이 없으면 null */
+  availabilityPercent: number | null;
+};
+
+/** 발전소 기간 조회 결과. 값은 반올림 전 원값이다. */
+export type PlantHistory = {
+  plant: { id: string; name: string; capacityKw: number; installedOn: string };
+  unit: PeriodUnit;
+  /** 일간 "2026-12-03", 월간 "2026-12", 년간 "2026" */
+  key: string;
+  start: string;
+  /** 기간 끝(포함하지 않음) */
+  end: string;
+  /** 집계 끝. 진행 중이면 조회 시각 */
+  until: string;
+  inProgress: boolean;
+  /** 총 발전량 (PMON-004) */
+  totalEnergyKwh: number;
+  /** 일간은 전일, 월간은 전년 동월, 년간은 전년 같은 기간 (PMON-005, 012) */
+  comparison: {
+    start: string;
+    until: string;
+    /** 비교 기간에 설치 전 날짜가 있으면 null */
+    previousEnergyKwh: number | null;
+    changePercent: number | null;
+  };
+  /** 최고 발전량: 일간은 시간대, 월간은 일, 년간은 월 (PMON-006, 008) */
+  peak: { energyKwh: number; start: string | null };
+  /** 일 평균 발전량 (PMON-007). 일간은 null */
+  dailyAverage: { energyKwh: number | null; days: number } | null;
+  /** 최대 출력과 발생 일시 (PMON-003) */
+  maxOutput: { kw: number; at: string | null };
+  /** 설치 이후 기간 끝(진행 중이면 조회 시각)까지 (PMON-002) */
+  cumulativeEnergyKwh: number;
+  series: HistoryBucket[];
+  inverters: InverterHistory[];
 };

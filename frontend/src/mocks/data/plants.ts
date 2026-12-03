@@ -22,6 +22,20 @@ import {
 } from "@/domain/monitoring/rules";
 import { ALARM_LEVEL_BY_TYPE } from "@/features/alarm/rules";
 import { utilizationPercent } from "@/features/dashboard/rules";
+import {
+  INTERVAL_MIN,
+  RECEIVE_DELAY_SEC,
+  cumulativeEnergy,
+  dayWeather,
+  daySlots,
+  hashOf,
+  hourOf,
+  irradianceAt,
+  plantModel,
+  sunFactor,
+  type WeatherKind,
+  wiggle,
+} from "./sim";
 
 /* ========================================================================
  * 가상 발전소. 이름, 위치, 용량, 계측값 모두 지어낸 값이다.
@@ -44,8 +58,8 @@ export type PlantSeed = {
   voltageType: VoltageType;
   /** 정격 대비 평균 발전 성능(일사·손실 반영) */
   performance: number;
-  /** 설치 후 운전 연수(누적발전량 계산용) */
-  years: number;
+  /** 설치일(YYYY-MM-DD). 이날부터 발전 기록이 있다. */
+  installedOn: string;
   /** 발전소 단위 이상 상황 */
   condition?:
     | { kind: "outage"; sinceMinutesAgo: number }
@@ -65,7 +79,7 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 10,
     voltageType: "line",
     performance: 0.46,
-    years: 4,
+    installedOn: "2022-04-15",
     inverterConditions: [{ inverter: 4, kind: "derated", factor: 0.65 }],
   },
   {
@@ -79,7 +93,7 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 5,
     voltageType: "line",
     performance: 0.45,
-    years: 3,
+    installedOn: "2023-06-01",
   },
   {
     id: "p-deulnyeok",
@@ -92,7 +106,7 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 10,
     voltageType: "line",
     performance: 0.44,
-    years: 5,
+    installedOn: "2021-09-10",
     inverterConditions: [
       { inverter: 3, kind: "comm_lost", sinceMinutesAgo: 65 },
     ],
@@ -108,7 +122,7 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 6,
     voltageType: "line",
     performance: 0.45,
-    years: 2,
+    installedOn: "2024-03-20",
     condition: { kind: "outage", sinceMinutesAgo: 30 },
   },
   {
@@ -122,7 +136,7 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 8,
     voltageType: "line",
     performance: 0.47,
-    years: 6,
+    installedOn: "2020-05-01",
   },
   {
     id: "p-solmaru",
@@ -135,7 +149,7 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 3,
     voltageType: "line",
     performance: 0.43,
-    years: 3,
+    installedOn: "2023-08-25",
     condition: { kind: "comm_lost", sinceMinutesAgo: 120 },
   },
   {
@@ -149,7 +163,7 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 5,
     voltageType: "line",
     performance: 0.44,
-    years: 1,
+    installedOn: "2025-07-01",
   },
   {
     id: "p-narae1",
@@ -162,7 +176,7 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 5,
     voltageType: "phase",
     performance: 0.46,
-    years: 2,
+    installedOn: "2024-10-05",
   },
   {
     id: "p-gangbyeon",
@@ -175,7 +189,7 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 4,
     voltageType: "line",
     performance: 0.43,
-    years: 4,
+    installedOn: "2022-11-11",
     inverterConditions: [
       { inverter: 1, kind: "comm_lost", sinceMinutesAgo: 40 },
     ],
@@ -191,38 +205,12 @@ export const PLANTS: PlantSeed[] = [
     inverterCount: 8,
     voltageType: "line",
     performance: 0.45,
-    years: 3,
+    installedOn: "2023-02-14",
     inverterConditions: [{ inverter: 2, kind: "derated", factor: 0.7 }],
   },
 ];
 
 export const inverterName = (n: number) => `INV-${String(n).padStart(2, "0")}`;
-
-/* ---------- 일사 곡선(가상): 06시~19시 사인 곡선 ---------- */
-
-const SUNRISE_H = 6;
-const DAYLIGHT_H = 13;
-const INTERVAL_MIN = 5;
-/** 주기통신 수신 지연(초) */
-const RECEIVE_DELAY_SEC = 12;
-
-const hourOf = (d: Date) =>
-  d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-
-function sunFactor(hour: number): number {
-  if (hour <= SUNRISE_H || hour >= SUNRISE_H + DAYLIGHT_H) return 0;
-  return Math.sin((Math.PI * (hour - SUNRISE_H)) / DAYLIGHT_H);
-}
-
-function hashOf(seed: string): number {
-  return [...seed].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 9973, 7);
-}
-
-/** 분 단위로 조금씩 흔들리는 값(구름 흉내). 같은 시각·대상이면 같은 값이다. */
-function wiggle(seed: string, d: Date, amount = 0.04): number {
-  const minute = d.getHours() * 60 + d.getMinutes();
-  return 1 + amount * Math.sin(minute * 0.7 + hashOf(seed));
-}
 
 /* ---------- 5분 계측값 ---------- */
 
@@ -241,77 +229,62 @@ type Reading = {
 type InverterSim = {
   id: string;
   name: string;
-  capacityKw: number;
-  baseCumulativeKwh: number;
+  /** 누적발전량. 계산하지 않았으면 null */
+  cumulativeKwh: number | null;
   readings: Reading[];
 };
 
-const startOfDay = (d: Date) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const minutesAgo = (now: Date, minutes: number) =>
   new Date(now.getTime() - minutes * 60_000);
 
-function simulateInverter(seed: PlantSeed, n: number, now: Date): InverterSim {
-  const name = inverterName(n);
-  const id = `${seed.id}-inv${n}`;
-  const capacityKw = seed.capacityKw / seed.inverterCount;
-  const condition = seed.inverterConditions?.find((c) => c.inverter === n);
-  const derate = condition?.kind === "derated" ? condition.factor : 1;
-  const commLostAt =
-    seed.condition?.kind === "comm_lost"
-      ? minutesAgo(now, seed.condition.sinceMinutesAgo)
-      : condition?.kind === "comm_lost"
-        ? minutesAgo(now, condition.sinceMinutesAgo)
-        : null;
-  const outageAt =
-    seed.condition?.kind === "outage"
-      ? minutesAgo(now, seed.condition.sinceMinutesAgo)
-      : null;
+/** 오늘 0시부터 조회 시각까지 인버터별 5분 계측값 */
+function simulateInverters(
+  seed: PlantSeed,
+  now: Date,
+  withCumulative: boolean,
+): InverterSim[] {
+  const model = plantModel(seed);
+  const nowMs = now.getTime();
   const nominalV = seed.voltageType === "line" ? 380 : 220;
   const phases = seed.voltageType === "line" ? Math.sqrt(3) : 3;
+  // 설치 이후 전체를 더하므로 필요할 때만 계산한다(대시보드는 쓰지 않음).
+  const cumulative = withCumulative
+    ? cumulativeEnergy(model, nowMs, nowMs)
+    : null;
+  const sims: InverterSim[] = model.inverters.map((inv, i) => ({
+    id: inv.id,
+    name: inverterName(inv.n),
+    cumulativeKwh: cumulative?.[i] ?? null,
+    readings: [],
+  }));
 
-  const readings: Reading[] = [];
-  for (
-    let slot = startOfDay(now).getTime() + INTERVAL_MIN * 60_000;
-    slot + RECEIVE_DELAY_SEC * 1000 <= now.getTime();
-    slot += INTERVAL_MIN * 60_000
-  ) {
-    const at = new Date(slot + RECEIVE_DELAY_SEC * 1000);
-    if (commLostAt && at > commLostAt) break;
-    const slotTime = new Date(slot);
-    const sun = sunFactor(hourOf(slotTime));
-    const outage = outageAt !== null && slotTime > outageAt;
-
-    const outputKw = outage
-      ? 0
-      : capacityKw * seed.performance * derate * sun * wiggle(id, slotTime);
-    const v = outage ? 0.4 : nominalV * wiggle(`${id}v`, slotTime, 0.006);
-    const acPerPhase =
-      outputKw > 0 ? (outputKw * 1000) / (phases * v * 0.99) : 0;
-    readings.push({
-      at,
-      outputKw,
-      intervalKwh: (outputKw * INTERVAL_MIN) / 60,
-      dcCurrentA: outputKw > 0 ? (outputKw * 1000) / 650 : 0,
-      voltage: { r: v, s: v * 1.003, t: v * 0.997 },
-      current: { r: acPerPhase, s: acPerPhase * 1.01, t: acPerPhase * 0.99 },
-      temperatureC:
-        4 +
-        28 * sun * derate +
-        (hashOf(id) % 30) / 10 +
-        0.6 * wiggle(`${id}t`, slotTime, 1),
+  for (const slot of daySlots(model, now, nowMs, nowMs)) {
+    const slotTime = new Date(slot.slotMs);
+    slot.outputs.forEach((outputKw, i) => {
+      if (outputKw === null) return;
+      const { id } = sims[i];
+      const derate = model.inverters[i].derate;
+      const v = slot.outage
+        ? 0.4
+        : nominalV * wiggle(`${id}v`, slotTime, 0.006);
+      const acPerPhase =
+        outputKw > 0 ? (outputKw * 1000) / (phases * v * 0.99) : 0;
+      sims[i].readings.push({
+        at: new Date(slot.atMs),
+        outputKw,
+        intervalKwh: (outputKw * INTERVAL_MIN) / 60,
+        dcCurrentA: outputKw > 0 ? (outputKw * 1000) / 650 : 0,
+        voltage: { r: v, s: v * 1.003, t: v * 0.997 },
+        current: { r: acPerPhase, s: acPerPhase * 1.01, t: acPerPhase * 0.99 },
+        temperatureC:
+          4 +
+          28 * slot.sun * derate +
+          (hashOf(id) % 30) / 10 +
+          0.6 * wiggle(`${id}t`, slotTime, 1),
+      });
     });
   }
-
-  return {
-    id,
-    name,
-    capacityKw,
-    // 인버터마다 운전 이력이 조금씩 다르다.
-    baseCumulativeKwh:
-      capacityKw * 1150 * seed.years * (0.94 + ((hashOf(id) * 37) % 80) / 1000),
-    readings,
-  };
+  return sims;
 }
 
 /* ---------- 가상 알람: 조회 시각 기준 상대 시간 ---------- */
@@ -414,23 +387,23 @@ export function buildAlarms(now: Date): Alarm[] {
 
 /* ---------- 날씨(가상). 실제로는 백엔드가 기상청 Open API로 받는다. ---------- */
 
-const CONDITIONS = ["맑음", "맑음", "구름많음", "흐림", "맑음", "비"] as const;
+const PRECIPITATION: Record<WeatherKind, number> = {
+  맑음: 10,
+  구름많음: 20,
+  흐림: 40,
+  비: 70,
+};
 
 function weatherOf(seed: PlantSeed, now: Date): Weather {
-  const h = hashOf(seed.id);
-  const condition = CONDITIONS[(h + now.getHours()) % CONDITIONS.length];
-  const precipitationProbability =
-    condition === "비"
-      ? 70
-      : condition === "흐림"
-        ? 40
-        : condition === "구름많음"
-          ? 20
-          : 10;
+  const condition = dayWeather(plantModel(seed), now);
   const temperatureC =
     Math.round((2 + 8 * sunFactor(hourOf(now)) + (38 - seed.latitude)) * 10) /
     10;
-  return { condition, temperatureC, precipitationProbability };
+  return {
+    condition,
+    temperatureC,
+    precipitationProbability: PRECIPITATION[condition],
+  };
 }
 
 /* ---------- 발전소 실시간 현황 계산 (판정은 domain 규칙 사용) ---------- */
@@ -446,13 +419,12 @@ export function simulatePlant(
   seed: PlantSeed,
   alarms: readonly Alarm[],
   now: Date,
+  { withCumulative = true }: { withCumulative?: boolean } = {},
 ): PlantModel {
   const active = alarms.filter(
     (a) => a.plantId === seed.id && a.resolvedAt === null,
   );
-  const sims = Array.from({ length: seed.inverterCount }, (_, i) =>
-    simulateInverter(seed, i + 1, now),
-  );
+  const sims = simulateInverters(seed, now, withCumulative);
 
   const inverters: InverterRealtime[] = sims.map((sim) => {
     const comm = commStatus(
@@ -478,10 +450,7 @@ export function simulatePlant(
       currentA: live ? avg(latest.current) : null,
       temperatureC: live ? latest.temperatureC : null,
       todayMaxOutput: live ? { kw: max.value, at: iso(max.at) } : null,
-      cumulativeEnergyKwh: live
-        ? sim.baseCumulativeKwh +
-          sim.readings.reduce((s, r) => s + r.intervalKwh, 0)
-        : null,
+      cumulativeEnergyKwh: live ? sim.cumulativeKwh : null,
       lastReceivedAt: iso(latest?.at ?? null),
     };
   });
@@ -556,9 +525,7 @@ export function simulatePlant(
     generationHours: generationHours(todayEnergyKwh, seed.capacityKw),
     voltageV: old ? null : voltage,
     currentA: old ? null : totalCurrent(liveLatest.map((r) => r.current)),
-    irradianceWm2: old
-      ? null
-      : 1000 * 0.85 * sunFactor(hourOf(now)) * wiggle(`${seed.id}irr`, now),
+    irradianceWm2: old ? null : irradianceAt(plantModel(seed), now),
     hourlyEnergyKwh: hourlyEnergy(intervals),
     inverters,
   };
