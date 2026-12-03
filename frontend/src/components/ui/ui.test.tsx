@@ -19,6 +19,7 @@ describe("StatusBadge", () => {
     ["critical", "긴급", "text-cr"],
     ["info", "정보", "text-ac"],
     ["old", "OLD", "text-old"],
+    ["neutral", "정지", "text-mu"],
   ] as const)(
     "%s는 색과 함께 '%s' 글자와 아이콘을 보여 준다",
     (tone, label, color) => {

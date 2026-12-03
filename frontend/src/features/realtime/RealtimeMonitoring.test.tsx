@@ -1,7 +1,9 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getPlantRealtime } from "@/api/plants";
 import { useBusinessSelection } from "@/features/business";
+import { formatKw, formatKwh, formatPercent } from "@/lib/format";
 import { loginAs } from "@/test/auth";
 import { renderWithProviders } from "@/test/render";
 import { RealtimeMonitoring } from "./RealtimeMonitoring";
@@ -84,5 +86,82 @@ describe("위치·날씨 (MON-005)", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("11:55:12")).toBeInTheDocument();
+  });
+});
+
+async function renderPlant(
+  plantId: string,
+  role: "admin" | "customer" = "admin",
+) {
+  loginAs(role);
+  nav.search = `plant=${plantId}`;
+  renderWithProviders(<RealtimeMonitoring />);
+  const status = await screen.findByRole("region", { name: "발전소 상태" });
+  await within(status).findByText("계통");
+  const metrics = await screen.findByRole("region", { name: "발전 지표" });
+  const statusOf = (name: string) =>
+    within(status).getByText(name).nextElementSibling!.textContent;
+  const metric = (label: string) =>
+    within(metrics).getByText(label).parentElement!.textContent;
+  return { statusOf, metric };
+}
+
+describe("계통·통신·운영 상태 (MON-006, 007, 008)", () => {
+  it("정상 발전소", async () => {
+    const { statusOf } = await renderPlant("p-haessal1");
+    expect(statusOf("계통")).toMatch(/^정상선간전압 3\d\d V$/);
+    expect(statusOf("통신")).toBe("정상15분 내 주기통신 정상");
+    expect(statusOf("운영")).toBe("운영중DC 전류 0.5 A 초과");
+  });
+
+  it("정전 발전소는 계통 정전, 운영 정지", async () => {
+    const { statusOf, metric } = await renderPlant("p-baramgol");
+    expect(statusOf("계통")).toBe("정전선간전압 0 V");
+    expect(statusOf("운영")).toBe("정지DC 전류 0.5 A 이하");
+    expect(metric("현재 출력")).toBe("현재 출력0.0kW통신 정상 인버터 6대 합산");
+  });
+
+  it("통신 비정상 발전소는 OLD, 전압·전류·일사량은 --", async () => {
+    const { statusOf, metric } = await renderPlant("p-solmaru");
+    expect(statusOf("계통")).toBe("OLD통신 비정상");
+    expect(statusOf("통신")).toBe("비정상15분 내 주기통신 2개 미만");
+    expect(statusOf("운영")).toBe("OLD통신 비정상");
+    expect(metric("전압")).toBe("전압--V10 V 이상 평균");
+    expect(metric("전류")).toBe("전류--A인버터 합산");
+    expect(metric("일사량")).toBe("일사량--W/m²경사면");
+  });
+
+  it("상전압 발전소는 상전압으로 표시한다", async () => {
+    const { statusOf } = await renderPlant("p-narae1", "customer");
+    expect(statusOf("계통")).toMatch(/^정상상전압 2\d\d V$/);
+  });
+});
+
+describe("발전 지표 (MON-009 ~ 014)", () => {
+  it("정의서 형식으로 보여 준다", async () => {
+    const rt = await (async () => {
+      loginAs("admin");
+      return getPlantRealtime("p-haessal1");
+    })();
+    const { metric } = await renderPlant("p-haessal1");
+
+    expect(metric("현재 출력")).toBe(
+      `현재 출력${formatKw(rt.currentOutputKw)}kW통신 정상 인버터 10대 합산`,
+    );
+    expect(metric("발전량")).toBe(
+      `발전량${formatKwh(rt.todayEnergyKwh)}kWh금일 누적`,
+    );
+    expect(metric("최대출력")).toMatch(
+      new RegExp(`^최대출력${formatKw(rt.maxOutput.kw)}kW\\d+시 \\d+분 발생$`),
+    );
+    expect(metric("이용률")).toBe(
+      `이용률${formatPercent(rt.utilizationPercent)}%24시간 기준`,
+    );
+    expect(metric("발전시간")).toMatch(
+      /^발전시간\d+시간 \d+분발전량 ÷ 설비용량$/,
+    );
+    expect(metric("전압")).toMatch(/^전압3\d\dV10 V 이상 평균$/);
+    expect(metric("전류")).toMatch(/^전류[\d,]+A인버터 합산$/);
+    expect(metric("일사량")).toMatch(/^일사량[\d,]+W\/m²경사면$/);
   });
 });

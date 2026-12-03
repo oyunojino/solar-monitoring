@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
-export type StatusTone = "ok" | "warning" | "critical" | "info" | "old";
+/** neutral: 정지처럼 이상은 아니지만 동작하지 않는 상태 */
+export type StatusTone =
+  "ok" | "warning" | "critical" | "info" | "old" | "neutral";
 
 const TONE: Record<
   StatusTone,
@@ -44,6 +46,16 @@ const TONE: Record<
       <>
         <circle cx="8" cy="8" r="6.5" />
         <path d="M8 7.2v4M8 4.8v.2" />
+      </>
+    ),
+  },
+  neutral: {
+    className: "text-mu",
+    label: "정지",
+    icon: (
+      <>
+        <circle cx="8" cy="8" r="6.5" />
+        <path d="M6.3 5.5v5M9.7 5.5v5" />
       </>
     ),
   },

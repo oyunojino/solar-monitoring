@@ -1,8 +1,10 @@
 "use client";
 
 import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
+import { MetricBand } from "./MetricBand";
 import { PlantBar } from "./PlantBar";
 import { usePlantRealtime } from "./queries";
+import { StatusRow } from "./StatusRow";
 import { useSelectedPlant } from "./useSelectedPlant";
 
 export function RealtimeMonitoring() {
@@ -31,12 +33,15 @@ export function RealtimeMonitoring() {
           onSelect={select}
           realtime={realtime.data}
         />
+        {realtime.data && <StatusRow realtime={realtime.data} />}
       </section>
       {realtime.isPending ? (
         <Loading />
       ) : realtime.isError ? (
         <ErrorState onRetry={() => realtime.refetch()} />
-      ) : null}
+      ) : (
+        <MetricBand realtime={realtime.data} />
+      )}
     </div>
   );
 }

@@ -23,6 +23,7 @@ const TONE_CLASS = {
   critical: "text-cr",
   old: "text-old",
   info: "text-ac",
+  neutral: "text-mu",
 } as const;
 
 export const realtimePath = (plantId: string) =>
