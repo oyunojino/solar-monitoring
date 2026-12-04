@@ -10,6 +10,8 @@ on:
     paths:
       - "frontend/**"
       - ".github/workflows/frontend.yml"
+  # Actions 탭이나 gh workflow run으로 직접 실행
+  workflow_dispatch:
 
 permissions:
   contents: read
