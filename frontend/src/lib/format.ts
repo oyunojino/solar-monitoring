@@ -61,6 +61,18 @@ export const formatCurrent = (
   options?: FormatOptions,
 ) => formatNumber(value, 0, options);
 
+/** 무효전력 kvar: 소수 첫째 자리 */
+export const formatKvar = (
+  value: number | null | undefined,
+  options?: FormatOptions,
+) => formatNumber(value, 1, options);
+
+/** 역률 현황·추이: 소수 셋째 자리 (설정값은 둘째 자리) */
+export const formatPowerFactor = (
+  value: number | null | undefined,
+  options?: FormatOptions,
+) => formatNumber(value, 3, options);
+
 /** 비율 %: 소수 첫째 자리 (MON-014) */
 export const formatPercent = (
   value: number | null | undefined,
