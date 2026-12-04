@@ -11,6 +11,8 @@ type TrendLineChartProps = {
   format: (value: number) => string;
   /** 세로축 고정 범위. 없으면 값에 맞춘다. */
   range?: [number, number];
+  /** 세로축 눈금 소수 자리(고정 범위일 때 "1" 대신 "1.00") */
+  axisDigits?: number;
 };
 
 function tokenColors() {
@@ -27,7 +29,7 @@ function tokenColors() {
 }
 
 function chartOption(
-  { points, format, range }: TrendLineChartProps,
+  { points, format, range, axisDigits }: TrendLineChartProps,
   c: ReturnType<typeof tokenColors>,
 ) {
   return {
@@ -53,7 +55,14 @@ function chartOption(
       min: range?.[0],
       max: range?.[1],
       splitNumber: 2,
-      axisLabel: { color: c.mu, fontSize: 10 },
+      axisLabel: {
+        color: c.mu,
+        fontSize: 10,
+        formatter:
+          axisDigits === undefined
+            ? undefined
+            : (v: number) => v.toFixed(axisDigits),
+      },
       splitLine: { lineStyle: { color: c.ln, opacity: 0.5 } },
     },
     tooltip: {
@@ -124,13 +133,13 @@ export default function TrendLineChart(props: TrendLineChartProps) {
     };
   }, []);
 
-  const { points, format, range } = props;
+  const { points, format, range, axisDigits } = props;
   useEffect(() => {
     chartRef.current?.setOption(
-      chartOption({ points, format, range }, tokenColors()),
+      chartOption({ points, format, range, axisDigits }, tokenColors()),
       { notMerge: true },
     );
-  }, [points, format, range, theme]);
+  }, [points, format, range, axisDigits, theme]);
 
   return <div ref={ref} aria-hidden="true" className="h-[120px]" />;
 }

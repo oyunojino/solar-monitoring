@@ -43,6 +43,7 @@ export function OperationTrend({
                 }))}
                 format={(v) => `${m.format(v)}${m.unit ? ` ${m.unit}` : ""}`}
                 range={m.range}
+                axisDigits={m.range ? 2 : undefined}
               />
             </div>
           </figure>
