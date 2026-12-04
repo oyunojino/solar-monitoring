@@ -13,6 +13,8 @@ type TrendLineChartProps = {
   range?: [number, number];
   /** 세로축 눈금 소수 자리(고정 범위일 때 "1" 대신 "1.00") */
   axisDigits?: number;
+  /** 선(기본) 또는 막대(기간 구간 값) */
+  kind?: "line" | "bar";
 };
 
 function tokenColors() {
@@ -29,7 +31,7 @@ function tokenColors() {
 }
 
 function chartOption(
-  { points, format, range, axisDigits }: TrendLineChartProps,
+  { points, format, range, axisDigits, kind = "line" }: TrendLineChartProps,
   c: ReturnType<typeof tokenColors>,
 ) {
   return {
@@ -39,7 +41,7 @@ function chartOption(
     grid: { left: 4, right: 10, top: 10, bottom: 4, containLabel: true },
     xAxis: {
       type: "category",
-      boundaryGap: false,
+      boundaryGap: kind === "bar",
       data: points.map((p) => p.label),
       axisLine: { lineStyle: { color: c.ln } },
       axisTick: { show: false },
@@ -47,6 +49,7 @@ function chartOption(
         color: c.mu,
         fontSize: 10,
         interval: (i: number) => i === 0 || i === points.length - 1,
+        hideOverlap: true,
       },
     },
     yAxis: {
@@ -77,17 +80,24 @@ function chartOption(
       },
     },
     series: [
-      {
-        type: "line",
-        data: points.map((p) => p.value ?? "-"),
-        lineStyle: { color: c.bar, width: 2 },
-        itemStyle: { color: c.bar, borderColor: c.sf, borderWidth: 2 },
-        symbol: "circle",
-        symbolSize: 8,
-        showSymbol: false,
-        emphasis: { scale: false },
-        connectNulls: false,
-      },
+      kind === "bar"
+        ? {
+            type: "bar",
+            barWidth: "62%",
+            data: points.map((p) => p.value ?? "-"),
+            itemStyle: { color: c.bar, borderRadius: [3, 3, 0, 0] },
+          }
+        : {
+            type: "line",
+            data: points.map((p) => p.value ?? "-"),
+            lineStyle: { color: c.bar, width: 2 },
+            itemStyle: { color: c.bar, borderColor: c.sf, borderWidth: 2 },
+            symbol: "circle",
+            symbolSize: 8,
+            showSymbol: false,
+            emphasis: { scale: false },
+            connectNulls: false,
+          },
     ],
   };
 }
@@ -109,7 +119,7 @@ export default function TrendLineChart(props: TrendLineChartProps) {
     (async () => {
       const echarts = await import("echarts/core");
       const [
-        { LineChart },
+        { BarChart, LineChart },
         { GridComponent, TooltipComponent },
         { SVGRenderer },
       ] = await Promise.all([
@@ -117,7 +127,13 @@ export default function TrendLineChart(props: TrendLineChartProps) {
         import("echarts/components"),
         import("echarts/renderers"),
       ]);
-      echarts.use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
+      echarts.use([
+        BarChart,
+        LineChart,
+        GridComponent,
+        TooltipComponent,
+        SVGRenderer,
+      ]);
       if (disposed || !ref.current) return;
       const chart = echarts.init(ref.current, undefined, { renderer: "svg" });
       chartRef.current = chart;
@@ -133,13 +149,13 @@ export default function TrendLineChart(props: TrendLineChartProps) {
     };
   }, []);
 
-  const { points, format, range, axisDigits } = props;
+  const { points, format, range, axisDigits, kind } = props;
   useEffect(() => {
     chartRef.current?.setOption(
-      chartOption({ points, format, range, axisDigits }, tokenColors()),
+      chartOption({ points, format, range, axisDigits, kind }, tokenColors()),
       { notMerge: true },
     );
-  }, [points, format, range, axisDigits, theme]);
+  }, [points, format, range, axisDigits, kind, theme]);
 
   return <div ref={ref} aria-hidden="true" className="h-[120px]" />;
 }

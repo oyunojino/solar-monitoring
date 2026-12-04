@@ -158,3 +158,58 @@ describe("MLPE 발전소", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("모듈별 계측 상세 추이 (MLPE-003, 006)", () => {
+  it("실시간: 오늘 5분 간격, 실발전량·발전량·최대출력량 그래프와 요약, 표로 보기", async () => {
+    loginAs("operator");
+    nav.search = "tab=realtime&plant=p-haessal2&module=M03";
+    renderWithProviders(<MlpePage />);
+    const panel = await screen.findByRole("region", {
+      name: "모듈 M03 계측 상세 추이",
+    });
+    expect(
+      await within(panel).findByText("오늘 00:00 ~ 11:55 · 5분 간격"),
+    ).toBeInTheDocument();
+    const imgs = within(panel).getAllByRole("img");
+    expect(
+      imgs.map(
+        (i) =>
+          i.getAttribute("aria-label")!.split(" 합계")[0].split(" 최고")[0],
+      ),
+    ).toEqual(["M03 실발전량(kWh)", "M03 발전량(kWh)", "M03 최대출력량(W)"]);
+    expect(imgs[0]).toHaveAccessibleName(
+      /^M03 실발전량\(kWh\) 합계 \d+\.\d\d kWh, 가장 큰 구간 \d\d:\d\d \d+\.\d\d$/,
+    );
+    const table = within(panel).getByRole("table", {
+      name: "M03 계측 상세 추이",
+    });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((c) => c.textContent),
+    ).toEqual(["계측 시각", "실발전량(kWh)", "발전량(kWh)", "최대출력량(W)"]);
+    expect(within(table).getAllByRole("row")).toHaveLength(1 + 143);
+  });
+
+  it("이력 일간: 시간별 24구간, 아직 오지 않은 시간은 --", async () => {
+    loginAs("operator");
+    nav.search =
+      "tab=history&plant=p-haessal2&unit=day&date=2026-12-03&module=M05";
+    renderWithProviders(<MlpePage />);
+    const panel = await screen.findByRole("region", {
+      name: "모듈 M05 계측 상세 추이",
+    });
+    expect(
+      await within(panel).findByText("2026.12.03 · 시간별"),
+    ).toBeInTheDocument();
+    const rows = within(within(panel).getByRole("table"))
+      .getAllByRole("row")
+      .slice(1);
+    expect(rows).toHaveLength(24);
+    expect(
+      within(rows[15])
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["15시", "--", "--", "--"]);
+  });
+});

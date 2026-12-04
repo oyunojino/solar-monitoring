@@ -14,6 +14,7 @@ import {
 } from "./conditions";
 import { ConditionBar } from "./ConditionBar";
 import { MlpeSummary } from "./MlpeSummary";
+import { ModuleTrend } from "./ModuleTrend";
 import {
   MLPE_REFRESH_MS,
   useMlpeHistory,
@@ -147,6 +148,14 @@ export function MlpePage() {
                   onSelect={(moduleId) => replace({ ...params, moduleId })}
                 />
               </Panel>
+              {params.moduleId && (
+                <ModuleTrend
+                  plantId={params.plantId}
+                  moduleId={params.moduleId}
+                  unit={params.tab === "realtime" ? "realtime" : params.unit}
+                  date={params.date}
+                />
+              )}
             </>
           )}
         </div>
