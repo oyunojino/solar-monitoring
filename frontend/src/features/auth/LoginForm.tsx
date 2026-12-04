@@ -183,6 +183,12 @@ function LoginFormFields({ savedLoginId }: { savedLoginId: string }) {
             </Button>
           ))}
         </div>
+        {process.env.NEXT_PUBLIC_API_MOCKING === "enabled" && (
+          <p className="text-xs leading-[1.7] text-mu">
+            모든 데이터는 브라우저 안의 가짜 API가 만든 가상 값입니다. 발전소
+            편집, 제어, 시뮬레이터 변경은 새로고침하면 처음으로 돌아갑니다.
+          </p>
+        )}
       </div>
     </form>
   );

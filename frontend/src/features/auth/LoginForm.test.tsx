@@ -124,3 +124,23 @@ describe("로그인 화면 (AUTH-003)", () => {
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/dashboard"));
   });
 });
+
+describe("데모 안내", () => {
+  const NOTE = /모든 데이터는 브라우저 안의 가짜 API가 만든 가상 값입니다/;
+
+  it("가짜 API를 쓰면 가상 데이터임을 알린다", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_MOCKING", "enabled");
+    renderWithProviders(<LoginForm />);
+    expect(screen.getByRole("group", { name: "체험 계정" })).toHaveTextContent(
+      NOTE,
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it("실제 API에 연결하면 안내하지 않는다", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_MOCKING", "");
+    renderWithProviders(<LoginForm />);
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+});
