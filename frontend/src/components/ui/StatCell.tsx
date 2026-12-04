@@ -38,12 +38,13 @@ export function StatCell({
 }
 
 const GRID_COLUMNS = {
+  3: "grid-cols-3 max-sm:grid-cols-1",
   4: "grid-cols-4 max-sm:grid-cols-2",
   5: "grid-cols-5 max-lg:grid-cols-3 max-sm:grid-cols-2",
   6: "grid-cols-6 max-lg:grid-cols-3 max-sm:grid-cols-2",
 } as const;
 
-/** 요약 칸 격자. 4·5·6열(5·6열은 900px 이하 3열), 680px 이하 2열, 칸 사이 세로선 */
+/** 요약 칸 격자. 3열(680px 이하 1열), 4·5·6열(5·6열은 900px 이하 3열), 680px 이하 2열, 칸 사이 세로선 */
 export function StatGrid({
   children,
   className,

@@ -8,10 +8,13 @@ type PlantBarProps = {
   plants: readonly PlantListItem[];
   selectedId: string;
   onSelect: (plantId: string) => void;
-  realtime: PlantRealtime | undefined;
+  /** 위치·날씨·마지막 업데이트. 실시간 모니터링과 발전소 제어가 함께 쓴다. */
+  realtime: PlantSummary | undefined;
 };
 
-function locationWeather(rt: PlantRealtime): string {
+type PlantSummary = Pick<PlantRealtime, "plant" | "weather" | "updatedAt">;
+
+function locationWeather(rt: PlantSummary): string {
   const parts = [rt.plant.region];
   if (rt.weather) {
     parts.push(
@@ -25,7 +28,7 @@ function locationWeather(rt: PlantRealtime): string {
   return parts.join(" · ");
 }
 
-/** 발전소 선택, 위치·날씨, 마지막 업데이트 (MON-004, MON-005) */
+/** 발전소 선택, 위치·날씨, 마지막 업데이트 (MON-004, MON-005, CTL-003) */
 export function PlantBar({
   plants,
   selectedId,

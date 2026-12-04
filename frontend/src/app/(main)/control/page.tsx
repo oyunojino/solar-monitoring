@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/layout";
+import { Suspense } from "react";
+import { Loading } from "@/components/ui";
+import { PlantControl } from "@/features/control";
 
 export const metadata: Metadata = { title: "발전소 제어" };
 
-export default function Page() {
-  return <ComingSoon stage={8} />;
+export default function ControlPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <PlantControl />
+    </Suspense>
+  );
 }
