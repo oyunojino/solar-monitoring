@@ -22,20 +22,21 @@ describe("권한별 메뉴", () => {
     ]);
   });
 
-  it("운영자는 발전소 관리, 시스템 관리를 보지 못한다", () => {
-    expect(labels("operator")).not.toContain("발전소 관리");
+  it("운영자는 시스템 관리를 보지 못한다(발전소 관리는 읽기 전용으로 본다)", () => {
+    expect(labels("operator")).toContain("발전소 관리");
     expect(labels("operator")).not.toContain("시스템 관리");
     expect(labels("operator")).toContain("발전소 제어");
-    expect(labels("operator")).toHaveLength(10);
+    expect(labels("operator")).toHaveLength(11);
   });
 
-  it("고객은 제어, IV 스캔, 설비 포인트, RTU, 관리 메뉴를 보지 못한다", () => {
+  it("고객은 제어, IV 스캔, 설비 포인트, RTU, 시스템 관리를 보지 못한다", () => {
     expect(labels("customer")).toEqual([
       "통합 대시보드",
       "실시간 모니터링",
       "발전소 모니터링",
       "MLPE 정보",
       "알람/제어 이력",
+      "발전소 관리",
       "마이페이지",
     ]);
   });

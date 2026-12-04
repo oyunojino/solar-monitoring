@@ -22,7 +22,8 @@ export const MENU: readonly MenuItem[] = [
   { href: "/history", label: "알람/제어 이력", roles: ALL },
   { href: "/points", label: "설비 포인트", roles: STAFF },
   { href: "/rtu", label: "RTU 통신 이력", roles: STAFF },
-  { href: "/admin/plants", label: "발전소 관리", roles: ADMIN },
+  // 목록·상세는 모두(볼 수 있는 발전소만), 편집·설비·MLPE 구성은 관리자만 (PLNT, DEV, EDIT-002)
+  { href: "/admin/plants", label: "발전소 관리", roles: ALL },
   { href: "/system", label: "시스템 관리", roles: ADMIN },
   { href: "/mypage", label: "마이페이지", roles: ALL },
 ];

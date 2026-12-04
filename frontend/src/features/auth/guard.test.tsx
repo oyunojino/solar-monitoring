@@ -55,7 +55,6 @@ describe("권한별 라우팅 (AUTH-002)", () => {
   it.each([
     ["customer", "/control"],
     ["customer", "/points"],
-    ["operator", "/admin/plants"],
     ["operator", "/system"],
   ] as const)(
     "%s가 %s에 들어오면 접근 권한이 없다고 알리고 메뉴에도 없다",
