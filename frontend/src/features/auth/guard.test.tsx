@@ -51,12 +51,29 @@ describe("로그인 확인 (AUTH-002)", () => {
   });
 });
 
+/** 기능 정의서 권한 표 기준. 고객: 제어·IV 스캔·포인트·RTU 불가, 시스템 관리는 관리자만 */
+const ROUTES = [
+  ["/dashboard", "YYY"],
+  ["/realtime", "YYY"],
+  ["/plants", "YYY"],
+  ["/mlpe", "YYY"],
+  ["/control", "YYN"],
+  ["/iv-scan", "YYN"],
+  ["/history", "YYY"],
+  ["/points", "YYN"],
+  ["/rtu", "YYN"],
+  ["/admin/plants", "YYY"],
+  ["/system", "YNN"],
+  ["/mypage", "YYY"],
+] as const;
+const ROLES = ["admin", "operator", "customer"] as const;
+
 describe("권한별 라우팅 (AUTH-002)", () => {
-  it.each([
-    ["customer", "/control"],
-    ["customer", "/points"],
-    ["operator", "/system"],
-  ] as const)(
+  const cases = ROUTES.flatMap(([path, allow]) =>
+    ROLES.map((role, i) => [role, path, allow[i] === "Y"] as const),
+  );
+
+  it.each(cases.filter(([, , ok]) => !ok))(
     "%s가 %s에 들어오면 접근 권한이 없다고 알리고 메뉴에도 없다",
     async (role, path) => {
       loginAs(role);
@@ -75,17 +92,18 @@ describe("권한별 라우팅 (AUTH-002)", () => {
     },
   );
 
-  it.each([
-    ["admin", "/system"],
-    ["operator", "/control"],
-    ["customer", "/mypage"],
-  ] as const)("%s는 %s를 볼 수 있다", async (role, path) => {
-    loginAs(role);
-    nav.pathname = path;
-    renderApp();
+  it.each(cases.filter(([, , ok]) => ok))(
+    "%s는 %s를 볼 수 있고 메뉴에도 있다",
+    async (role, path) => {
+      loginAs(role);
+      nav.pathname = path;
+      renderApp();
 
-    expect(await screen.findByText("화면 내용")).toBeInTheDocument();
-  });
+      expect(await screen.findByText("화면 내용")).toBeInTheDocument();
+      const nav_ = screen.getByRole("navigation", { name: "주 메뉴" });
+      expect(nav_.querySelector(`a[href="${path}"]`)).not.toBeNull();
+    },
+  );
 });
 
 describe("로그아웃", () => {
