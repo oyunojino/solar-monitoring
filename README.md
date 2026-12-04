@@ -11,24 +11,48 @@
 - 알람·제어 이력, 설비 포인트, RTU 통신 이력
 - 관리자·운영자·고객 권한 분리, 다크/화이트 모드, 반응형 화면
 
+## 화면
+
+| 통합 대시보드 | 실시간 모니터링 |
+|---|---|
+| ![통합 대시보드](docs/images/dashboard.png) | ![실시간 모니터링](docs/images/realtime.png) |
+| **MLPE 정보** | **시스템 관리: 시뮬레이터** |
+| ![MLPE 정보](docs/images/mlpe.png) | ![시뮬레이터](docs/images/simulator.png) |
+
+| 모바일(화이트 모드) | | |
+|---|---|---|
+| ![대시보드 모바일](docs/images/mobile-dashboard.png) | ![실시간 모바일](docs/images/mobile-realtime.png) | ![발전소 모니터링 모바일](docs/images/mobile-plants.png) |
+
 ## 기술 구성
 
 | 영역 | 기술 |
 |---|---|
-| 프론트엔드 | Next.js, TypeScript, Tailwind CSS |
-| 백엔드 | Java 21, Spring Boot, JPA |
-| DB | PostgreSQL + TimescaleDB |
-| 캐시 | Redis |
+| 프론트엔드 | Next.js(App Router), TypeScript, TanStack Query, Zustand, Tailwind CSS v4, ECharts |
+| 가짜 API·테스트 | MSW, Vitest, Testing Library, GitHub Actions |
+| 백엔드 (예정) | Java 21, Spring Boot, JPA |
+| DB (예정) | PostgreSQL + TimescaleDB |
+| 캐시 (예정) | Redis |
 | 메시징 | Kafka 또는 RabbitMQ (미정) |
 | 시뮬레이터 | Python 또는 Java (미정) |
 
 ## 디렉터리
 
 ```
-frontend/    웹 화면
-backend/     API, 수집 서비스
-simulator/   가상 발전 설비
-docs/        기능 정의서, 아키텍처
+frontend/    웹 화면 (1차 구현)
+backend/     API, 수집 서비스 (예정)
+simulator/   가상 발전 설비 (예정)
+docs/        기능 정의서, 아키텍처, 화면 목업
+```
+
+`frontend/src` 안은 다음처럼 나눴습니다.
+
+```
+app/         라우트(App Router). 화면 조립만 한다
+features/    화면 단위 컴포넌트, 조회 훅(TanStack Query), 주소 조건
+domain/      상태 판정, 단위·소수점, 입력 검사 규칙. 화면과 가짜 API가 함께 쓴다
+api/         API 클라이언트(토큰 갱신, 오류 형식)와 응답 타입
+mocks/       가짜 API(MSW). 결정적인 가상 발전 모델로 실시간·기간 값이 서로 맞는다
+components/  공통 UI(표, 패널, 탭, 대화상자, 차트)
 ```
 
 ## 진행 상황
@@ -47,7 +71,7 @@ docs/        기능 정의서, 아키텍처
 - [x] 11. MLPE 정보
 - [x] 12. 발전소·설비 관리, MLPE 편집
 - [x] 13. 마이페이지, 시뮬레이터 화면
-- [ ] 14. 반응형·테마·권한 점검
+- [x] 14. 반응형·테마·권한 점검
 
 ## 실행
 
@@ -66,11 +90,26 @@ yarn lint && yarn format:check && yarn typecheck && yarn test && yarn build
 | 아이디 | 권한 | 볼 수 있는 범위 |
 |---|---|---|
 | `admin` | 관리자 | 전체 메뉴, 사업자 전환 |
-| `operator` | 운영자 | 관리 메뉴 제외 |
-| `customer` | 고객 | 모니터링, 이력, 마이페이지 |
+| `operator` | 운영자 | 담당 발전소. 시스템 관리 제외, 발전소 관리는 읽기 전용 |
+| `customer` | 고객 | 본인 발전소의 모니터링, 알람 이력, 발전소 정보, 마이페이지 |
+
+권한별 허용 범위는 [기능 정의서의 권한 표](docs/feature-spec.md#권한)를 따르며, 화면 경로와 가짜 API 요청 모두 테스트로 확인합니다.
 
 실시간 알람을 볼 수 있도록 개발 서버의 가짜 API는 3분마다 데모 알람을 하나씩 만들고 15분 뒤 해제합니다.
 간격은 `NEXT_PUBLIC_DEMO_ALARM_INTERVAL_SEC`(초, 0이면 끔)로 바꿉니다. 확인 처리 기록은 브라우저(localStorage)에 남습니다.
+관리자는 시스템 관리의 시뮬레이터에서 발전소를 정지하거나 장애·지연·중복 데이터를 주입해 모니터링, 알람, RTU 로그가 바뀌는 것을 볼 수 있습니다.
+
+## 테스트
+
+- 상태 판정, 단위, 소수점, 입력 검사 규칙은 `domain/`의 단위 테스트로 확인합니다.
+- 화면은 가짜 API를 그대로 띄운 상태에서 Testing Library로 사용자 동작을 확인합니다.
+- push와 PR마다 GitHub Actions에서 린트, 서식, 타입 검사, 테스트, 빌드를 실행합니다.
+
+## 현재 한계
+
+- 백엔드가 없어 데이터는 모두 브라우저 안의 가짜 API가 만듭니다. 발전소 편집, 제어, 시뮬레이터 상태는 메모리에만 있어 새로고침하면 처음으로 돌아갑니다.
+- 가짜 데이터는 5분 계측 기준입니다.
+- 2차 범위(이용률·PR 분석, 보고서, 사용자·알람 기준값·공통 코드 관리, RTU 로그 내보내기)는 아직 없습니다.
 
 ## 문서
 
