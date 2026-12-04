@@ -7,11 +7,11 @@ const parse = (s: string, admin = true) =>
 
 describe("발전소 관리 조건", () => {
   it("주소 값을 읽고, 관리자 전용 탭은 관리자만", () => {
-    expect(parse("q=%20햇살%20&province=전남&plant=p-a&tab=mlpe")).toEqual({
+    expect(parse("q=%20햇살%20&province=전남&plant=p-a&tab=devices")).toEqual({
       q: "햇살",
       province: "전남",
       plantId: "p-a",
-      tab: "mlpe",
+      tab: "devices",
     });
     expect(parse("tab=devices", false).tab).toBe("info");
     expect(parse("tab=etc").tab).toBe("info");

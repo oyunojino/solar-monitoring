@@ -1,6 +1,7 @@
 export { Button, buttonClass } from "./Button";
 export { cn } from "./cn";
 export { DataTable, type Column } from "./DataTable";
+export { Dialog } from "./Dialog";
 export { Input, Select, Textarea } from "./Field";
 export { Panel } from "./Panel";
 export { StatCell, StatGrid, StatGridCell } from "./StatCell";

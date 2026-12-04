@@ -208,3 +208,114 @@ describe("발전소 등록·수정 (PLNT-003)", () => {
     );
   });
 });
+
+describe("설비 관리 (DEV-001 ~ 003)", () => {
+  it("운영자에게는 탭이 없다", async () => {
+    loginAs("operator");
+    nav.search = "plant=p-haessal1&tab=devices";
+    renderWithProviders(<PlantAdminPage />);
+    await screen.findByRole("region", { name: "햇살1발전소 관리" });
+    expect(
+      screen.queryByRole("tab", { name: "설비 관리" }),
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(nav.replace).toHaveBeenCalledWith(
+        "/admin/plants?plant=p-haessal1",
+        { scroll: false },
+      ),
+    );
+  });
+
+  it("발전소 설비와 미연결 설비, 필터, 해제는 확인 후", async () => {
+    const user = userEvent.setup();
+    loginAs("admin");
+    nav.search = "plant=p-haessal1&tab=devices";
+    renderWithProviders(<PlantAdminPage />);
+    const table = await screen.findByRole("table", {
+      name: "햇살1발전소 설비",
+    });
+    const rows = () => within(table).getAllByRole("row").slice(1);
+    expect(rows()).toHaveLength(14);
+    expect(
+      within(rows()[0])
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual([
+      "INV-001",
+      "인버터",
+      "SV-100K (가상)",
+      "99.8 kW",
+      "햇살1발전소",
+      "해제",
+    ]);
+    expect(within(rows()[13]).getAllByRole("cell")[4]).toHaveTextContent(
+      "미연결",
+    );
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "연결 상태" }),
+      "unlinked",
+    );
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "연결 상태" }),
+      "",
+    );
+    await waitFor(() => expect(rows()).toHaveLength(14));
+
+    await user.click(screen.getByRole("button", { name: "INV-001 연결 해제" }));
+    const dialog = screen.getByRole("dialog", { name: "설비 연결 해제" });
+    expect(dialog).toHaveAccessibleDescription(
+      "INV-001(인버터)를 햇살1발전소에서 해제할까요? 해제한 설비는 미연결 설비가 됩니다.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "해제" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "✓ INV-001의 연결을 해제했습니다.",
+    );
+    expect(
+      await screen.findByRole("button", { name: "INV-001 햇살1발전소에 연결" }),
+    ).toBeInTheDocument();
+  });
+
+  it("설비 등록: 입력 검사, 등록하면 미연결로 목록에, 연결하면 설비 구성에 반영", async () => {
+    const user = userEvent.setup();
+    loginAs("admin");
+    nav.search = "plant=p-haessal1&tab=devices";
+    renderWithProviders(<PlantAdminPage />);
+    await screen.findByRole("table", { name: "햇살1발전소 설비" });
+    await user.click(screen.getByRole("button", { name: "설비 등록" }));
+    const dialog = screen.getByRole("dialog", { name: "설비 등록" });
+    expect(
+      within(dialog).getByRole("combobox", { name: "종류" }),
+    ).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "등록" }));
+    expect(
+      within(dialog).getByRole("textbox", { name: "모델" }),
+    ).toHaveAccessibleDescription("모델명을 입력하세요.");
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "모델" }),
+      "SV-50K",
+    );
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "정격 (kW)" }),
+      "50",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "등록" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /INV-\d{3}를 등록했습니다/,
+    );
+    const id = screen.getByRole("status").textContent!.match(/INV-\d{3}/)![0];
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: `${id} 햇살1발전소에 연결` }),
+    );
+    expect(
+      await screen.findByRole("button", { name: `${id} 연결 해제` }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "기본 정보·계약" }));
+    expect(nav.push).toHaveBeenLastCalledWith(
+      "/admin/plants?plant=p-haessal1",
+      { scroll: false },
+    );
+  });
+});

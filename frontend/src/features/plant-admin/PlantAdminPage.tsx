@@ -16,6 +16,7 @@ import {
   tabsFor,
   toAdminSearch,
 } from "./conditions";
+import { DeviceTab } from "./DeviceTab";
 import { PlantForm } from "./PlantForm";
 import { PlantInfo } from "./PlantInfo";
 import { PlantList } from "./PlantList";
@@ -114,6 +115,8 @@ export function PlantAdminPage() {
               <Loading />
             ) : plant.isError ? (
               <ErrorState onRetry={() => plant.refetch()} />
+            ) : p.tab === "devices" ? (
+              <DeviceTab key={plant.data.id} plant={plant.data} />
             ) : (
               <PlantInfo
                 plant={plant.data}

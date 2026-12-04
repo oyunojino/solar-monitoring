@@ -4,6 +4,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
   DataTable,
+  Dialog,
   ErrorState,
   Loading,
   Panel,
@@ -190,5 +191,34 @@ describe("상태 표시", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Dialog", () => {
+  it("열리면 첫 입력으로 초점, Tab은 창 안에서, Esc로 닫고 초점을 돌려준다", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const { rerender } = render(<button type="button">열기</button>);
+    screen.getByRole("button", { name: "열기" }).focus();
+    rerender(
+      <>
+        <button type="button">열기</button>
+        <Dialog title="설비 등록" description="설명" onClose={onClose}>
+          <input aria-label="모델" />
+          <button type="button">확인</button>
+        </Dialog>
+      </>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "설비 등록" });
+    expect(dialog).toHaveAccessibleDescription("설명");
+    expect(screen.getByRole("textbox", { name: "모델" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "확인" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("textbox", { name: "모델" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    rerender(<button type="button">열기</button>);
+    expect(screen.getByRole("button", { name: "열기" })).toHaveFocus();
   });
 });
