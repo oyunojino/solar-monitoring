@@ -270,7 +270,7 @@ describe("설비 관리 (DEV-001 ~ 003)", () => {
     );
     await user.click(within(dialog).getByRole("button", { name: "해제" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "✓ INV-001의 연결을 해제했습니다.",
+      "✓ 연결을 해제했습니다: INV-001",
     );
     expect(
       await screen.findByRole("button", { name: "INV-001 햇살1발전소에 연결" }),
@@ -302,7 +302,7 @@ describe("설비 관리 (DEV-001 ~ 003)", () => {
     );
     await user.click(within(dialog).getByRole("button", { name: "등록" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
-      /INV-\d{3}를 등록했습니다/,
+      /설비를 등록했습니다: INV-\d{3}/,
     );
     const id = screen.getByRole("status").textContent!.match(/INV-\d{3}/)![0];
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

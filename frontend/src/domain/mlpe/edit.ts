@@ -117,10 +117,6 @@ export const cutCount = (
     .flatMap((s) => s.cells)
     .filter((c) => c.row >= rows || c.col >= cols).length;
 
-/** 행·열 입력을 범위 안 정수로 */
-export const clampSize = (text: string | number, max: number) =>
-  Math.min(max, Math.max(1, Math.floor(Number(text)) || 1));
-
 export function zoneNameError(
   name: string,
   zones: readonly EditZone[],

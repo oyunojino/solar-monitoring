@@ -17,6 +17,7 @@ import {
   toAdminSearch,
 } from "./conditions";
 import { DeviceTab } from "./DeviceTab";
+import { MlpeConfigTab } from "./MlpeConfigTab";
 import { PlantForm } from "./PlantForm";
 import { PlantInfo } from "./PlantInfo";
 import { PlantList } from "./PlantList";
@@ -115,6 +116,8 @@ export function PlantAdminPage() {
               <Loading />
             ) : plant.isError ? (
               <ErrorState onRetry={() => plant.refetch()} />
+            ) : p.tab === "mlpe" ? (
+              <MlpeConfigTab key={plant.data.id} plant={plant.data} />
             ) : p.tab === "devices" ? (
               <DeviceTab key={plant.data.id} plant={plant.data} />
             ) : (

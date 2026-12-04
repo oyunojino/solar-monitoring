@@ -293,7 +293,7 @@ export function DeviceTab({ plant }: { plant: PlantProfile }) {
                       run(
                         d,
                         () => linkDevice(d.id, plant.id),
-                        `${d.id}를 ${plant.name}에 연결했습니다.`,
+                        `연결했습니다: ${d.id} → ${plant.name}`,
                       )
                     }
                   >
@@ -315,7 +315,7 @@ export function DeviceTab({ plant }: { plant: PlantProfile }) {
             setRegistering(false);
             setNotice({
               ok: true,
-              message: `${d.id}를 등록했습니다. [연결]을 눌러 발전소에 연결하세요.`,
+              message: `설비를 등록했습니다: ${d.id}. [연결]을 눌러 발전소에 연결하세요.`,
             });
             await invalidate();
           }}
@@ -329,7 +329,7 @@ export function DeviceTab({ plant }: { plant: PlantProfile }) {
           onConfirm={() => {
             const d = unlinking;
             setUnlinking(null);
-            run(d, () => unlinkDevice(d.id), `${d.id}의 연결을 해제했습니다.`);
+            run(d, () => unlinkDevice(d.id), `연결을 해제했습니다: ${d.id}`);
           }}
         />
       )}

@@ -3,7 +3,6 @@ import {
   appendCell,
   arrowOf,
   checkDraft,
-  clampSize,
   cutCount,
   draftOf,
   extendPath,
@@ -93,11 +92,7 @@ describe("구역 편집 (EDIT-002)", () => {
     expect(zoneEditError(draft, { ...zoneA, rows: 8, cols: 12 })).toBe("");
   });
 
-  it("행·열은 1~최대 정수, 새 구역 이름·ID", () => {
-    expect(clampSize("0", 8)).toBe(1);
-    expect(clampSize("20", 8)).toBe(8);
-    expect(clampSize("3.7", 8)).toBe(3);
-    expect(clampSize("", 12)).toBe(1);
+  it("새 구역 이름·ID", () => {
     expect(nextZoneName(draft.zones)).toBe("C구역");
     expect(nextZoneId(draft.zones)).toBe("z3");
   });
