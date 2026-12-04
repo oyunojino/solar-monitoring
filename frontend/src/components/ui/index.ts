@@ -7,3 +7,4 @@ export { StatCell, StatGrid, StatGridCell } from "./StatCell";
 export { EmptyState, ErrorState, Loading } from "./States";
 export { StatusBadge, StatusIcon, type StatusTone } from "./StatusBadge";
 export { Tabs, type TabItem } from "./Tabs";
+export { Pagination } from "./Pagination";

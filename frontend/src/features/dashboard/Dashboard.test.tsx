@@ -81,7 +81,7 @@ describe("알람 요약 (DASH-002)", () => {
     ]);
     expect(screen.getByRole("link", { name: "전체 보기" })).toHaveAttribute(
       "href",
-      "/history",
+      "/history?ack=unacked",
     );
   });
 });

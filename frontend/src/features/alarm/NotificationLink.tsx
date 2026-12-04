@@ -27,7 +27,7 @@ export function NotificationLink() {
 
   return (
     <Link
-      href="/history"
+      href="/history?ack=unacked"
       aria-label={total === undefined ? "알림" : `알림, 미확인 ${total}건`}
       className={buttonClass()}
     >

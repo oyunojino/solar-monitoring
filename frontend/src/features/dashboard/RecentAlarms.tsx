@@ -57,7 +57,7 @@ export function RecentAlarms() {
             <span className="text-xs text-mu">미확인 {count.total}건</span>
           )}
           <Link
-            href="/history"
+            href="/history?ack=unacked"
             className="text-xs underline underline-offset-2"
           >
             전체 보기

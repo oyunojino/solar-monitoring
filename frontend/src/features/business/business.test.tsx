@@ -107,11 +107,11 @@ describe("헤더 사업자 선택과 알림", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("알림 버튼은 알람/제어 이력으로 이동한다", async () => {
+  it("알림 버튼은 미확인 알람 이력으로 이동한다", async () => {
     renderWithProviders(<AppShell>내용</AppShell>);
     expect(await screen.findByRole("link", { name: /^알림/ })).toHaveAttribute(
       "href",
-      "/history",
+      "/history?ack=unacked",
     );
   });
 });
