@@ -6,6 +6,7 @@ import type {
   ControlRequestBody,
   InverterStrings,
   IvScan,
+  MlpePlant,
   PlantPoints,
   PointQuery,
   Rtu,
@@ -46,6 +47,7 @@ import {
 import { createIvScan, inverterStrings, ivScan, pendingScan } from "./ivscans";
 import { PLANTS, plantControl, plantPoints, simulatePlant } from "./plants";
 import { rtuLogs, rtuOf, rtuSeed } from "./rtus";
+import { isMlpePlant, mlpePlant } from "./mlpe";
 import { matchesPoint } from "@/domain/equipment/points";
 import { clampLogRange } from "@/domain/equipment/rtu";
 import { actionBlockReasons, scanConditions } from "@/domain/control/ivscan";
@@ -366,6 +368,25 @@ export const db = {
       );
     });
     return paginate(items, query.page);
+  },
+
+  /** MLPE 발전소 목록: 사업자의 볼 수 있는 발전소 중 MLPE가 있는 것, 이름순 */
+  mlpePlants(me: Me, businessId: string): MlpePlant[] | null {
+    const ids = this.visiblePlantIds(me, businessId);
+    if (!ids) return null;
+    return [...ids]
+      .map((id) => mlpePlant(id))
+      .filter((p): p is MlpePlant => p !== null)
+      .sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  },
+
+  /** MLPE 발전소 접근 확인 */
+  mlpeAccess(me: Me, plantId: string): "ok" | "forbidden" | "not_found" {
+    const seed = PLANTS.find((p) => p.id === plantId);
+    if (!seed || !isMlpePlant(plantId)) return "not_found";
+    return this.visiblePlantIds(me, seed.businessId)?.has(plantId)
+      ? "ok"
+      : "forbidden";
   },
 
   /** 설비 포인트 (PNT-001). 관리자·운영자만 */

@@ -4,6 +4,7 @@ import { businessHandlers } from "./businesses";
 import { controlHandlers } from "./controls";
 import { dashboardHandlers } from "./dashboard";
 import { equipmentHandlers } from "./equipment";
+import { mlpeHandlers } from "./mlpe";
 import { plantHandlers } from "./plants";
 import { sessionHandlers } from "./session";
 
@@ -16,4 +17,5 @@ export const handlers = [
   ...plantHandlers,
   ...controlHandlers,
   ...equipmentHandlers,
+  ...mlpeHandlers,
 ];

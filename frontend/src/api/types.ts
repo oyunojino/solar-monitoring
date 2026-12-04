@@ -518,3 +518,76 @@ export type RtuLogQuery = {
   result?: RtuLogResult | "";
   page?: number;
 };
+
+/* ---------- MLPE 정보 (MLPE-001 ~ 007) ---------- */
+
+export type MlpePlant = {
+  id: string;
+  name: string;
+  capacityKw: number;
+  installedOn: string;
+  moduleCount: number;
+  zoneCount: number;
+};
+
+export type MlpeZone = { id: string; name: string; rows: number; cols: number };
+
+export type MlpeModule = {
+  /** "M01" */
+  id: string;
+  no: number;
+  zoneId: string;
+  /** 0부터 */
+  row: number;
+  col: number;
+  stringNo: number;
+};
+
+export type MlpeLayout = {
+  plantId: string;
+  /** 모듈 정격(W) */
+  ratedW: number;
+  stringCount: number;
+  zones: MlpeZone[];
+  modules: MlpeModule[];
+};
+
+/** 실시간 (MLPE-004, 005). 값은 반올림 전 원값 */
+export type MlpeRealtime = {
+  plantId: string;
+  /** 마지막 계측 시각(5분 경계). 오늘 계측이 없으면 null */
+  measuredAt: string | null;
+  modules: { id: string; powerW: number; todayKwh: number }[];
+};
+
+/** 이력 (MLPE-001, 002). 모듈별 선택 기간 실발전량 */
+export type MlpeHistory = {
+  plantId: string;
+  unit: PeriodUnit;
+  key: string;
+  inProgress: boolean;
+  modules: { id: string; energyKwh: number }[];
+};
+
+export type MlpeTrendUnit = "realtime" | PeriodUnit;
+
+/** 모듈 계측 상세 추이 한 구간 (MLPE-003, 006). 아직 오지 않았거나 설치 전이면 값은 null */
+export type MlpeTrendPoint = {
+  /** 구간 시작 */
+  start: string;
+  /** 실발전량: 누적 전력량의 구간 차이 */
+  actualKwh: number | null;
+  /** 발전량: 출력의 시간 적분 */
+  energyKwh: number | null;
+  /** 구간 최대출력 */
+  maxW: number | null;
+};
+
+export type MlpeTrend = {
+  plantId: string;
+  moduleId: string;
+  unit: MlpeTrendUnit;
+  /** 실시간은 오늘 날짜 */
+  key: string;
+  points: MlpeTrendPoint[];
+};

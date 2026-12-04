@@ -43,7 +43,7 @@ const sumEnergy = (days: readonly { agg: DayAggregate }[]) =>
   days.reduce((s, d) => s + d.agg.energyKwh, 0);
 
 /** 막대 구간 시작 시각들: 일간 24시간, 월간 일수, 년간 12개월 */
-function bucketStarts(unit: PeriodUnit, start: Date, end: Date): Date[] {
+export function bucketStarts(unit: PeriodUnit, start: Date, end: Date): Date[] {
   const starts: Date[] = [];
   for (let d = start; d < end;) {
     starts.push(d);
