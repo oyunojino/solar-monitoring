@@ -1,0 +1,1 @@
+export { IvScanPage } from "./IvScanPage";

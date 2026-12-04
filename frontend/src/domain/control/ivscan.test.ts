@@ -71,7 +71,22 @@ describe("기동·정지·스캔 가능 여부 (IVS-005, 006)", () => {
     });
     expect(r.start).toBeNull();
     expect(r.stop).toBe("이미 정지한 인버터입니다.");
-    expect(r.scan).toBe("스캔 조건을 충족하지 않습니다: 운전 정지 (불충족)");
+    expect(r.scan).toBe("정지한 인버터는 스캔할 수 없습니다.");
+    const night = scanConditions({
+      commOk: true,
+      dcCurrentA: 0,
+      irradianceWm2: 10,
+    });
+    expect(
+      actionBlockReasons({
+        commOk: true,
+        stopped: false,
+        busy: false,
+        conditions: night,
+      }).scan,
+    ).toBe(
+      "스캔 조건을 충족하지 않습니다: 운전 정지 (불충족), 일사량 10 W/m² (300 이상 불충족)",
+    );
   });
 
   it("OLD와 처리 중에는 모두 막는다", () => {

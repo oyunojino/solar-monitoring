@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { getControlRequest, getPlantControl } from "@/api/controls";
 import { useBusinessQuery } from "@/features/business";
 
@@ -33,4 +33,18 @@ export const useControlRequest = (id: string | null) =>
         ? CONTROL_POLL_MS
         : false;
     },
+  });
+
+/**
+ * 제어·기동정지·IV 스캔 결과가 나오면 다시 받을 조회:
+ * 제어 화면(현황·추이), 실시간 모니터링·대시보드(정지 표시), 제어 이력, 스트링 IV 곡선
+ */
+export const invalidateControl = (client: QueryClient) =>
+  client.invalidateQueries({
+    predicate: ({ queryKey: k }) =>
+      k[0] === "iv-strings" ||
+      (k[0] === "business" &&
+        ((k[2] === "plants" && (k[4] === "control" || k[4] === "realtime")) ||
+          k[2] === "controls" ||
+          k[2] === "dashboard")),
   });

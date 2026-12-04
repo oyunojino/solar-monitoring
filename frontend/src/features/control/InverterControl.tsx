@@ -15,7 +15,7 @@ import {
 } from "@/domain/control/rules";
 import { CONTROL_ITEM_LABEL, formatSetting } from "@/features/history/labels";
 import { isFinished, REQUEST_STATUS } from "./labels";
-import { useControlRequest } from "./queries";
+import { invalidateControl, useControlRequest } from "./queries";
 
 const ITEMS: PowerControlItem[] = [
   "active_power",
@@ -55,12 +55,6 @@ function toInput(d: Draft): ControlInput {
 }
 
 /** 제어를 바꾼 뒤 다시 받을 조회: 제어 화면(현황·추이), 제어 이력 */
-const invalidateControl = (client: ReturnType<typeof useQueryClient>) =>
-  client.invalidateQueries({
-    predicate: ({ queryKey: k }) =>
-      k[0] === "business" &&
-      ((k[2] === "plants" && k[4] === "control") || k[2] === "controls"),
-  });
 
 const segment = (on: boolean) =>
   cn(

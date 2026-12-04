@@ -90,9 +90,12 @@ export function actionBlockReasons(input: {
   return {
     start: input.stopped ? null : "운전 중인 인버터입니다.",
     stop: input.stopped ? "이미 정지한 인버터입니다." : null,
-    scan: unmet.length
-      ? `스캔 조건을 충족하지 않습니다: ${unmet.map((c) => c.text).join(", ")}`
-      : null,
+    // 정지 명령 직후에는 다음 주기통신 전까지 계측값이 운전 중으로 남을 수 있어 명령 상태도 본다.
+    scan: input.stopped
+      ? "정지한 인버터는 스캔할 수 없습니다."
+      : unmet.length
+        ? `스캔 조건을 충족하지 않습니다: ${unmet.map((c) => c.text).join(", ")}`
+        : null,
   };
 }
 
