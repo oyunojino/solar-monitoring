@@ -10,6 +10,7 @@ import {
 } from "./conditions";
 import { AckPanel } from "./AckPanel";
 import { AlarmTable } from "./AlarmTable";
+import { ControlTable } from "./ControlTable";
 import { HistoryFilters } from "./HistoryFilters";
 import { useAlarmPage, useControlPage } from "./queries";
 import { useHistoryParams } from "./useHistoryParams";
@@ -79,6 +80,9 @@ export function AlarmHistory() {
                       : undefined
                   }
                 />
+              )}
+              {params.tab === "control" && controls.data && (
+                <ControlTable records={controls.data.items} now={now} />
               )}
               <Pagination
                 page={list.data.page}
