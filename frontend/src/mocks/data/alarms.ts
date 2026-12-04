@@ -11,6 +11,8 @@ import { ALARM_LEVEL_BY_TYPE, ALARM_TYPE_LABEL } from "@/features/alarm/rules";
 import { inverterName, PLANTS, type PlantSeed } from "./plants";
 import { dayIndex, mix, plantModel, startOfDay } from "./sim";
 import { readJson, readStore, writeStore } from "./storage";
+import { commLossWindow, faultWindow } from "@/domain/simulator/rules";
+import { allInjections, simStops } from "./simState";
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -339,6 +341,75 @@ export const demoSequence = (id: string | null) => {
   return m ? Number(m[1]) : null;
 };
 
+/* ---------- 시뮬레이터 알람 (SIM-002, 003) ---------- */
+
+const iso = (ms: number | null) =>
+  ms === null ? null : new Date(ms).toISOString();
+
+/**
+ * 시뮬레이터 정지·이상 상황 주입으로 생긴 알람.
+ * 정지·지연: 수신이 멈추고 10분 뒤 통신 두절. 장애: 시작에 인버터 고장. 해제는 정상 후 10분.
+ */
+export function simAlarms(now: Date): Draft[] {
+  const nowMs = now.getTime();
+  const drafts: Draft[] = [];
+  const add = (
+    id: string,
+    plantId: string,
+    inverter: string | null,
+    type: AlarmType,
+    w: { occurredMs: number; resolvedMs: number | null } | null,
+  ) => {
+    if (!w || w.occurredMs > nowMs) return;
+    drafts.push({
+      id,
+      plantId,
+      inverterName: inverter,
+      type,
+      message: messageOf(type, inverter, null),
+      detail: null,
+      occurredAt: iso(w.occurredMs)!,
+      resolvedAt:
+        w.resolvedMs !== null && w.resolvedMs <= nowMs
+          ? iso(w.resolvedMs)
+          : null,
+      ack: null,
+    });
+  };
+  for (const seed of PLANTS) {
+    for (const stop of simStops(seed.id))
+      add(
+        `sim-stop-${seed.id}-${stop.fromMs}`,
+        seed.id,
+        null,
+        "comm_loss",
+        commLossWindow(stop.fromMs, stop.toMs),
+      );
+  }
+  for (const j of allInjections()) {
+    if (!PLANTS.some((p) => p.id === j.plantId)) continue;
+    const inverter =
+      j.target.kind === "inverter" ? inverterName(j.target.inverter) : null;
+    if (j.type === "fault")
+      add(
+        `sim-${j.id}`,
+        j.plantId,
+        inverter,
+        "inverter_fault",
+        faultWindow(j.startMs, j.endMs),
+      );
+    if (j.type === "delay")
+      add(
+        `sim-${j.id}`,
+        j.plantId,
+        inverter,
+        "comm_loss",
+        commLossWindow(j.startMs, j.endMs),
+      );
+  }
+  return drafts;
+}
+
 /* ---------- 확인 기록 ---------- */
 
 const ACK_KEY = "mock:alarm-acks";
@@ -354,7 +425,12 @@ export function saveAck(id: string, ack: AlarmAck) {
 /** 모든 알람, 발생 시각 최신순 */
 export function buildAlarms(now: Date): Alarm[] {
   const acks = savedAcks();
-  return [...seedAlarms(now), ...cachedHistory(now), ...demoAlarms(now)]
+  return [
+    ...seedAlarms(now),
+    ...cachedHistory(now),
+    ...demoAlarms(now),
+    ...simAlarms(now),
+  ]
     .filter((a) => new Date(a.occurredAt) <= now)
     .map((a) => {
       const ack = a.ack ?? acks[a.id] ?? null;

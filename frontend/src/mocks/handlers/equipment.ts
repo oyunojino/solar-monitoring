@@ -54,7 +54,10 @@ export const equipmentHandlers = [
       const result = db.rtuLogs(me, id, {
         from: p.get("from") ?? "",
         to: p.get("to") ?? "",
-        result: oneOf<RtuLogResult>(["success", "failure"], p.get("result")),
+        result: oneOf<RtuLogResult>(
+          ["success", "failure", "duplicate"],
+          p.get("result"),
+        ),
         page: Number(p.get("page")) || 1,
       });
       if (result === "forbidden") return forbidden();

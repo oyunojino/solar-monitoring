@@ -17,7 +17,10 @@ export function parseRtuParams(search: URLSearchParams, now: Date): RtuParams {
   return {
     rtuId: search.get("rtu") ?? "",
     ...clampLogRange(search.get("from"), search.get("to"), now),
-    result: result === "success" || result === "failure" ? result : "",
+    result:
+      result === "success" || result === "failure" || result === "duplicate"
+        ? result
+        : "",
     page: page > 1 ? page : 1,
   };
 }

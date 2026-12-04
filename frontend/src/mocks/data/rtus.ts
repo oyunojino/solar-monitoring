@@ -10,6 +10,8 @@ import { commStatus } from "@/domain/monitoring/rules";
 import { parsePeriod } from "@/domain/monitoring/period";
 import { type PlantSeed, PLANTS } from "./plants";
 import { dayIndex, daySlots, mix, plantModel, startOfDay } from "./sim";
+import { activeInjections } from "./simState";
+import { targetName } from "@/domain/simulator/rules";
 
 /** 재시도가 생기는 비율 */
 const RETRY_RATE = 0.012;
@@ -53,14 +55,31 @@ function dayLogs(seed: PlantSeed, day: Date, now: Date): RtuLog[] {
         message: "응답 시간초과(재시도)",
       });
     }
+    const active = activeInjections(seed.id, slot.slotMs);
+    // 지연 주입: 끝난 뒤 밀린 데이터를 받는다(응답 시간 = 끝난 시각 - 원래 수신 시각).
+    const delay = active.find(
+      (j) => j.type === "delay" && j.target.kind === "rtu",
+    );
     logs.push({
       id: `${rtuId}-${slot.atMs}`,
       at: new Date(slot.atMs).toISOString(),
       type: "periodic",
       result: "success",
-      responseMs: Math.round(120 + 180 * mix(model.hash, idx, s)),
-      message: "정상 수신",
+      responseMs: delay
+        ? Math.max(0, delay.endMs - slot.atMs)
+        : Math.round(120 + 180 * mix(model.hash, idx, s)),
+      message: delay ? "지연 수신" : "정상 수신",
     });
+    for (const dup of active.filter((j) => j.type === "duplicate")) {
+      logs.push({
+        id: `${rtuId}-${slot.atMs}-dup-${dup.id}`,
+        at: new Date(slot.atMs + 1000).toISOString(),
+        type: "periodic",
+        result: "duplicate",
+        responseMs: Math.round(120 + 180 * mix(model.hash, idx, s + 31)),
+        message: `중복 데이터 수신(${targetName(dup.target)}) · 저장 제외`,
+      });
+    }
   }
   return logs;
 }

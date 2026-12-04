@@ -7,7 +7,15 @@ import {
   addAvailabilitySlot,
   type AvailabilityCount,
 } from "@/domain/monitoring/period";
+import { WEATHER_FACTOR } from "@/domain/simulator/rules";
 import { controlEffects, outputLimitAt } from "./controlEffects";
+import {
+  activeInjections,
+  injectionsOf,
+  isStoppedAt,
+  simStops,
+  weatherAt,
+} from "./simState";
 import type { PlantSeed } from "./plants";
 
 export const INTERVAL_MIN = 5;
@@ -207,6 +215,11 @@ export function* daySlots(
   const { performance } = model.seed;
   const effects = controlEffects();
   const invEffects = model.inverters.map((inv) => effects.get(inv.id));
+  // 시뮬레이터: 정지, 날씨 고정, 이상 상황 주입 (SIM-001 ~ 003)
+  const plantId = model.seed.id;
+  const hasStops = simStops(plantId).length > 0;
+  const hasInjections = injectionsOf(plantId).length > 0;
+  const seasonOf = season(dayStart);
 
   for (let s = 1; s <= SLOTS_PER_DAY; s++) {
     const slotMs = dayStartMs + s * INTERVAL_MS;
@@ -216,17 +229,36 @@ export function* daySlots(
     if (onlyDaylight && sun === 0) continue;
     // 인버터가 없는 발전소(새로 등록, 설비 미연결)는 정전 판정도 없다.
     const outage = slotMs > (times[0]?.outageAtMs ?? Infinity);
+    const fixed = weatherAt(plantId, slotMs);
+    const f = fixed ? seasonOf * WEATHER_FACTOR[fixed] : factor;
+    // 정지 중이면 받지 못한다. 지연은 끝나기 전까지 받지 못하고, 끝나면 밀린 데이터를 받는다.
+    const stopped = hasStops && isStoppedAt(plantId, atMs);
+    const active = hasInjections ? activeInjections(plantId, slotMs) : [];
+    const waiting = (n: number | "rtu") =>
+      active.some(
+        (j) =>
+          j.type === "delay" &&
+          nowMs < j.endMs &&
+          (j.target.kind === "rtu" || (n !== "rtu" && j.target.inverter === n)),
+      );
+    const rtuWaiting = waiting("rtu");
     const outputs = model.inverters.map((inv, i) => {
       if (atMs > times[i].commLostAtMs) return null;
+      if (stopped || rtuWaiting || waiting(inv.n)) return null;
       if (outage || sun === 0) return 0;
+      // 장애 주입: 통신은 되지만 출력이 없다.
+      if (
+        active.some(
+          (j) =>
+            j.type === "fault" &&
+            j.target.kind === "inverter" &&
+            j.target.inverter === inv.n,
+        )
+      )
+        return 0;
       if (mix(inv.hash, idx, s) < inv.tripRate) return 0;
       const raw =
-        inv.capacityKw *
-        performance *
-        inv.derate *
-        factor *
-        sun *
-        inv.wiggle[s];
+        inv.capacityKw * performance * inv.derate * f * sun * inv.wiggle[s];
       // 유효전력 제한(제어)은 출력 상한이다.
       return invEffects[i]
         ? Math.min(raw, inv.capacityKw * outputLimitAt(invEffects[i], slotMs))
@@ -237,7 +269,7 @@ export function* daySlots(
       atMs,
       hour: Math.floor(((s - 1) * INTERVAL_MIN) / 60),
       sun,
-      irradianceWm2: 1000 * 0.85 * factor * sun * model.irradianceWiggle[s],
+      irradianceWm2: 1000 * 0.85 * f * sun * model.irradianceWiggle[s],
       outputs,
       outage,
     };
@@ -246,7 +278,10 @@ export function* daySlots(
 
 /** 날씨 계수와 계절을 반영한 현재 일사량 */
 export function irradianceAt(model: PlantModel, at: Date): number {
-  const factor = season(at) * dayWeatherFactor(model.hash, at);
+  const fixed = weatherAt(model.seed.id, at.getTime());
+  const factor =
+    season(at) *
+    (fixed ? WEATHER_FACTOR[fixed] : dayWeatherFactor(model.hash, at));
   return (
     1000 *
     0.85 *
@@ -257,6 +292,7 @@ export function irradianceAt(model: PlantModel, at: Date): number {
 }
 
 export const dayWeather = (model: PlantModel, at: Date) =>
+  weatherAt(model.seed.id, at.getTime()) ??
   weatherKind(dayWeatherFactor(model.hash, at));
 
 /* ---------- 하루 집계 ---------- */

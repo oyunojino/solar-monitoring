@@ -16,7 +16,9 @@ import type {
   PlantControl,
   Alarm,
   Business,
+  BusinessDetail,
   Me,
+  MyProfile,
   PlantListItem,
   PlantRealtime,
   PeriodUnit,
@@ -29,6 +31,28 @@ export const BUSINESSES: Business[] = [
   { id: "biz-gaon", name: "가온에너지(가상)" },
   { id: "biz-narae", name: "나래솔라(가상)" },
 ];
+
+/** 사업자 상세 (MY-003). 모두 가상 값이다. */
+const BUSINESS_DETAILS: Record<string, Omit<BusinessDetail, "id" | "name">> = {
+  "biz-gaon": {
+    kind: "법인",
+    category: "발전사업자",
+    registrationNo: "000-00-00001",
+    representative: "가온대표(가상)",
+    phone: "000-000-0001",
+    address: "전남 해남군 (가상 주소)",
+    email: "info@gaon.example.com",
+  },
+  "biz-narae": {
+    kind: "개인",
+    category: "발전사업자",
+    registrationNo: "000-00-00002",
+    representative: "나래대표(가상)",
+    phone: "000-000-0002",
+    address: "전남 영암군 (가상 주소)",
+    email: "info@narae.example.com",
+  },
+};
 
 /** 체험 계정. 공개 포트폴리오용이라 비밀번호도 공개한다. */
 export { DEMO_PASSWORD } from "@/features/auth/demo-accounts";
@@ -56,6 +80,9 @@ import { type ControlInput, validateControl } from "@/domain/control/rules";
 type Account = Me & {
   loginId: string;
   password: string;
+  /** 가상 연락처 (MY-002) */
+  phone: string;
+  email: string;
   /** 운영자: 담당 발전소, 고객: 본인 발전소. 관리자는 사업자 전체라 없음 (AUTH-002) */
   plantIds?: string[];
 };
@@ -65,6 +92,8 @@ const ACCOUNTS: Account[] = [
     id: "u-admin",
     loginId: "admin",
     password: DEMO_PASSWORD,
+    phone: "010-0000-0001",
+    email: "admin@example.com",
     name: "김관리",
     role: "admin",
     businessId: "biz-gaon",
@@ -73,6 +102,8 @@ const ACCOUNTS: Account[] = [
     id: "u-operator",
     loginId: "operator",
     password: DEMO_PASSWORD,
+    phone: "010-0000-0002",
+    email: "operator@example.com",
     name: "이운영",
     role: "operator",
     businessId: "biz-gaon",
@@ -82,6 +113,8 @@ const ACCOUNTS: Account[] = [
     id: "u-customer",
     loginId: "customer",
     password: DEMO_PASSWORD,
+    phone: "010-0000-0003",
+    email: "customer@example.com",
     name: "박고객",
     role: "customer",
     businessId: "biz-narae",
@@ -217,6 +250,25 @@ export const db = {
     return me.role === "admin"
       ? BUSINESSES
       : BUSINESSES.filter((b) => b.id === me.businessId);
+  },
+
+  /** 마이페이지 (MY-002, 003): 내 정보와 조회 기준 사업자 상세 */
+  myProfile(me: Me): MyProfile | "forbidden" {
+    const account = accounts.find((a) => a.id === me.id);
+    const business = BUSINESSES.find((b) => b.id === me.businessId);
+    if (!account || !business || !this.canAccessBusiness(me, business.id))
+      return "forbidden";
+    return {
+      account: {
+        loginId: account.loginId,
+        name: account.name,
+        role: account.role,
+        phone: account.phone,
+        email: account.email,
+        businessName: business.name,
+      },
+      business: { ...business, ...BUSINESS_DETAILS[business.id] },
+    };
   },
 
   canAccessBusiness(me: Me, businessId: string): boolean {

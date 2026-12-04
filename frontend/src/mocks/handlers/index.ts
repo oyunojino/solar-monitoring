@@ -8,6 +8,7 @@ import { equipmentHandlers } from "./equipment";
 import { mlpeHandlers } from "./mlpe";
 import { plantHandlers } from "./plants";
 import { sessionHandlers } from "./session";
+import { simulatorHandlers } from "./simulator";
 
 export const handlers = [
   ...authHandlers,
@@ -20,4 +21,5 @@ export const handlers = [
   ...equipmentHandlers,
   ...mlpeHandlers,
   ...adminHandlers,
+  ...simulatorHandlers,
 ];

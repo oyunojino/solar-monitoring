@@ -13,6 +13,12 @@ import type {
 import type { RtuLogResult } from "@/domain/equipment/rtu";
 import type { DeviceInput, DeviceType } from "@/domain/equipment/devices";
 import type { PlantInput } from "@/domain/plant/profile";
+import type {
+  InjectionStatus,
+  InjectionTarget,
+  InjectionType,
+  SimWeather,
+} from "@/domain/simulator/rules";
 
 export type { DeviceInput, DeviceType, PlantInput };
 
@@ -45,6 +51,33 @@ export type Me = {
 export type Business = {
   id: string;
   name: string;
+};
+
+/** 사업자 상세 (MY-003) */
+export type BusinessDetail = Business & {
+  /** 사업자 종류: 법인, 개인 */
+  kind: string;
+  /** 사업자 유형: 발전사업자 등 */
+  category: string;
+  registrationNo: string;
+  representative: string;
+  phone: string;
+  address: string;
+  email: string;
+};
+
+/** 마이페이지 (MY-002, 003) */
+export type MyProfile = {
+  account: {
+    loginId: string;
+    name: string;
+    role: Role;
+    phone: string;
+    email: string;
+    /** 소속(조회 기준 사업자) */
+    businessName: string;
+  };
+  business: BusinessDetail;
 };
 
 export type UnreadAlarmCount = {
@@ -641,4 +674,46 @@ export type DeviceQuery = {
   plantId: string;
   type?: DeviceType | "";
   link?: "linked" | "unlinked" | "";
+};
+
+/* ---------- 시뮬레이터 (SIM-001 ~ 003) ---------- */
+
+/** 가상 발전소 하나의 시뮬레이터 상태 */
+export type SimPlant = {
+  plantId: string;
+  plantName: string;
+  running: boolean;
+  /** 마지막으로 시작·정지한 시각. 처음부터 실행 중이면 null */
+  since: string | null;
+  weather: SimWeather;
+  /** 설비 구성: 인버터 수, RTU 이름 */
+  inverterCount: number;
+  rtuName: string;
+};
+
+export type SimulatorStatus = {
+  /** 데이터 생성 주기(초). 가짜 데이터는 5분 고정 */
+  intervalSec: number;
+  plants: SimPlant[];
+};
+
+export type SimInjectionRecord = {
+  id: string;
+  plantId: string;
+  plantName: string;
+  target: InjectionTarget;
+  /** "INV-04", "RTU-001" */
+  targetName: string;
+  type: InjectionType;
+  startedAt: string;
+  endsAt: string;
+  status: InjectionStatus;
+  requestedBy: string;
+};
+
+export type SimInjectionInput = {
+  plantId: string;
+  target: InjectionTarget;
+  type: InjectionType;
+  minutes: number;
 };

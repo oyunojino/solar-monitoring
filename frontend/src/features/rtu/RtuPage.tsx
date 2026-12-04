@@ -156,6 +156,7 @@ function LogFilters({
         <option value="">전체</option>
         <option value="success">성공</option>
         <option value="failure">실패</option>
+        <option value="duplicate">중복</option>
       </Select>
       <Button type="submit" variant="primary">
         조회
@@ -264,6 +265,8 @@ export function RtuPage() {
                   cell: (l) =>
                     l.result === "success" ? (
                       <StatusBadge tone="ok">성공</StatusBadge>
+                    ) : l.result === "duplicate" ? (
+                      <StatusBadge tone="warning">중복</StatusBadge>
                     ) : (
                       <StatusBadge tone="critical">실패</StatusBadge>
                     ),

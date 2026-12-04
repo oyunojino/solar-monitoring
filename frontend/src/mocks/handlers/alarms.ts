@@ -75,6 +75,8 @@ export const alarmHandlers = [
           ? Math.floor(Date.now() / demoAlarmSettings.intervalMs)
           : 0);
       const timers: ReturnType<typeof setInterval>[] = [];
+      const openedAt = Date.now() - 1000;
+      const sentSim = new Set<string>();
 
       const stream = new ReadableStream<Uint8Array>({
         start(controller) {
@@ -86,7 +88,8 @@ export const alarmHandlers = [
             }
           };
           const flush = () => {
-            const fresh = buildAlarms(new Date())
+            const all = buildAlarms(new Date());
+            const fresh = all
               .filter((a) => (demoSequence(a.id) ?? -1) > sentUpTo)
               .reverse();
             for (const alarm of fresh) {
@@ -95,6 +98,20 @@ export const alarmHandlers = [
               send(
                 `id: ${alarm.id}\nevent: alarm\ndata: ${JSON.stringify(alarm)}\n\n`,
               );
+            }
+            // 시뮬레이터 알람(SIM-002, 003): 연결한 뒤에 발생한 것만 한 번씩 보낸다.
+            const sim = all
+              .filter(
+                (a) =>
+                  a.id.startsWith("sim-") &&
+                  !sentSim.has(a.id) &&
+                  new Date(a.occurredAt).getTime() >= openedAt &&
+                  visible.has(a.plantId),
+              )
+              .reverse();
+            for (const alarm of sim) {
+              sentSim.add(alarm.id);
+              send(`event: alarm\ndata: ${JSON.stringify(alarm)}\n\n`);
             }
           };
           send("retry: 3000\n: connected\n\n");

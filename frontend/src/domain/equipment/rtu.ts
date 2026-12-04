@@ -8,7 +8,8 @@ import { parsePeriod, periodKey } from "@/domain/monitoring/period";
 /** 통신 로그 보관 기간(일, 오늘 포함) */
 export const RTU_LOG_RETENTION_DAYS = 90;
 
-export type RtuLogResult = "success" | "failure";
+/** 중복: 같은 주기 데이터를 두 번 받음(수집 단계에서 제외, SIM-002) */
+export type RtuLogResult = "success" | "failure" | "duplicate";
 
 /** "RTU-001" */
 export const rtuName = (n: number) => `RTU-${String(n).padStart(3, "0")}`;

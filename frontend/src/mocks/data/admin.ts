@@ -33,6 +33,7 @@ import { forgetControlHistory } from "./controls";
 import { db } from "./db";
 import { forgetMlpe, mlpeLayoutOf, resetMlpe, saveMlpeLayout } from "./mlpe";
 import { PLANTS, type PlantSeed } from "./plants";
+import { resetSimState } from "./simState";
 import { forgetPlantModel, hashOf } from "./sim";
 
 type Extra = { gridType: GridType; contract: PlantContract };
@@ -118,6 +119,7 @@ export function resetAdmin() {
   newPlantNo = 0;
   devices = initialDevices();
   resetMlpe();
+  resetSimState();
   forgetGenerated();
 }
 

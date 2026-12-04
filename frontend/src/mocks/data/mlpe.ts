@@ -224,6 +224,8 @@ function slotsOf(
 ): DaySlot[] {
   const out: DaySlot[] = [];
   for (const s of daySlots(plantModel(seed), day, untilMs, nowMs)) {
+    // 발전소 수신이 멈춘 슬롯(시뮬레이터 정지·지연)은 모듈 계측도 없다.
+    if (s.outputs.length && s.outputs.every((o) => o === null)) continue;
     out.push({
       slotMs: s.slotMs,
       irr: s.outage ? 0 : Math.max(0, s.irradianceWm2),
