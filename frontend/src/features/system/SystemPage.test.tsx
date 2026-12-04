@@ -93,14 +93,7 @@ describe("시스템 관리: 시뮬레이터 (SIM-001 ~ 003)", () => {
       within(target)
         .getAllByRole("option")
         .map((o) => o.textContent),
-    ).toEqual([
-      "INV-01",
-      "INV-02",
-      "INV-03",
-      "INV-04",
-      "INV-05",
-      "RTU-002",
-    ]);
+    ).toEqual(["INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "RTU-002"]);
     await user.selectOptions(target, "rtu");
     const type = within(form).getByRole("combobox", { name: "유형" });
     expect(
