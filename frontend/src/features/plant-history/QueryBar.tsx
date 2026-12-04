@@ -132,7 +132,7 @@ type DateFieldProps = {
 };
 
 /** 일간은 날짜 입력, 월간은 연도·월 선택, 년간은 연도 선택. 범위는 설치일부터 오늘까지 */
-function DateField({
+export function DateField({
   unit,
   value,
   onChange,
