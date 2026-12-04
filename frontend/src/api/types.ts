@@ -352,11 +352,9 @@ export type ControlRequest = {
   plantId: string;
   inverterId: string;
   inverterName: string;
-  item: Extract<
-    ControlItem,
-    "active_power" | "reactive_power" | "power_factor"
-  >;
-  setting: Exclude<ControlSetting, null>;
+  /** 제어 화면은 출력 항목, 기동·정지는 inverter_start / inverter_stop(설정값 null) */
+  item: Exclude<ControlItem, "iv_scan">;
+  setting: ControlSetting;
   requestedAt: string;
   status: ControlRequestStatus;
   /** 결과가 나온 시각. 처리 중이면 null */
@@ -382,8 +380,14 @@ export type InverterControlStatus = {
   reactiveKvar: number | null;
   powerFactor: number | null;
   lastReceivedAt: string | null;
-  /** 처리 중인 제어 요청 */
+  /** DC 전류 합(운전 중 판정, IVS-006). 통신 비정상이면 null */
+  dcCurrentA: number | null;
+  /** 정지 명령으로 멈춘 상태 (IVS-005) */
+  stopped: boolean;
+  /** 처리 중인 제어·기동정지 요청 */
   pending: ControlRequest | null;
+  /** 진행 중인 IV 스캔 */
+  pendingScan: IvScan | null;
   /** 최근 1시간 운전 추이 (CTL-007). 통신 비정상이면 빈 배열 */
   trend: OperationPoint[];
 };
@@ -393,6 +397,8 @@ export type PlantControl = {
   plant: PlantRealtime["plant"];
   weather: Weather | null;
   updatedAt: string | null;
+  /** 경사면 일사량(IV 스캔 조건). 통신 비정상이면 null */
+  irradianceWm2: number | null;
   inverters: InverterControlStatus[];
 };
 
@@ -401,4 +407,36 @@ export type ControlRequestBody = {
   inverterId: string;
   item: ControlRequest["item"];
   setting: ControlRequest["setting"];
+};
+
+/* ---------- IV 스캔 (IVS-006 ~ 008) ---------- */
+
+export type IvScanStatus = "waiting" | "running" | "completed" | "failure";
+
+export type IvScan = {
+  id: string;
+  plantId: string;
+  inverterId: string;
+  inverterName: string;
+  requestedAt: string;
+  status: IvScanStatus;
+  finishedAt: string | null;
+};
+
+export type IvPoint = { v: number; i: number };
+
+export type StringInfo = {
+  /** 발전소 전체 번호 "S-013" */
+  no: string;
+  /** "스트링 1" */
+  name: string;
+  /** 마지막 스캔의 포인트. 스캔이 없으면 빈 배열 */
+  points: IvPoint[];
+};
+
+export type InverterStrings = {
+  inverterId: string;
+  /** 마지막으로 완료된 스캔 */
+  scan: { id: string; at: string; irradianceWm2: number } | null;
+  strings: StringInfo[];
 };

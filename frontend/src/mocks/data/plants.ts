@@ -23,7 +23,7 @@ import {
   type PhaseValues,
 } from "@/domain/monitoring/rules";
 import { utilizationPercent } from "@/features/dashboard/rules";
-import { controlEffects, reactiveAt } from "./controlEffects";
+import { controlEffects, reactiveAt, stoppedAt } from "./controlEffects";
 import {
   INTERVAL_MIN,
   RECEIVE_DELAY_SEC,
@@ -500,7 +500,10 @@ export function plantControl(
         reactiveKvar: q ? q.kvar : null,
         powerFactor: q ? q.powerFactor : null,
         lastReceivedAt: inv.lastReceivedAt,
+        dcCurrentA: live && latest ? latest.dcCurrentA : null,
+        stopped: stoppedAt(own, now.getTime()),
         pending: null,
+        pendingScan: null,
         trend,
       };
     },
@@ -509,6 +512,7 @@ export function plantControl(
     plant: realtime.plant,
     weather: realtime.weather,
     updatedAt: realtime.updatedAt,
+    irradianceWm2: realtime.irradianceWm2,
     inverters,
   };
 }

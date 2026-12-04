@@ -11,11 +11,8 @@ export type ControlEffect = {
   inverterId: string;
   /** 효력 시각(ms) */
   atMs: number;
-  item: Extract<
-    ControlItem,
-    "active_power" | "reactive_power" | "power_factor"
-  >;
-  setting: Exclude<ControlSetting, null>;
+  item: Exclude<ControlItem, "iv_scan">;
+  setting: ControlSetting;
 };
 
 const KEY = "mock:control-effects";
@@ -66,13 +63,25 @@ function lastAt(
   return found;
 }
 
-/** 출력 상한(정격 대비 0~1). 제한이 없거나 MPPT면 1 */
+/** 정지 명령으로 멈춘 상태 (IVS-005) */
+export function stoppedAt(
+  effects: readonly ControlEffect[] | undefined,
+  ms: number,
+): boolean {
+  return (
+    lastAt(effects, ms, ["inverter_start", "inverter_stop"])?.item ===
+    "inverter_stop"
+  );
+}
+
+/** 출력 상한(정격 대비 0~1). 정지면 0, 제한이 없거나 MPPT면 1 */
 export function outputLimitAt(
   effects: readonly ControlEffect[] | undefined,
   ms: number,
 ): number {
+  if (stoppedAt(effects, ms)) return 0;
   const e = lastAt(effects, ms, ["active_power"]);
-  return e?.setting.kind === "percent" ? e.setting.value / 100 : 1;
+  return e?.setting?.kind === "percent" ? e.setting.value / 100 : 1;
 }
 
 /** 기본 운전 역률(지상) */
@@ -87,16 +96,16 @@ export function reactiveAt(
   if (!(p > 0)) return { kvar: 0, powerFactor: null };
   const e = lastAt(effects, ms, ["reactive_power", "power_factor"]);
   let q: number;
-  if (e?.setting.kind === "kvar") {
+  if (e?.setting?.kind === "kvar") {
     const limit = p * REACTIVE_RATIO;
     q = Math.max(-limit, Math.min(limit, e.setting.value));
   } else {
     const pf =
-      e?.setting.kind === "power_factor"
+      e?.setting?.kind === "power_factor"
         ? e.setting.value
         : DEFAULT_POWER_FACTOR;
     const sign =
-      e?.setting.kind === "power_factor" && e.setting.mode === "leading"
+      e?.setting?.kind === "power_factor" && e.setting.mode === "leading"
         ? -1
         : 1;
     q = sign * p * Math.tan(Math.acos(pf));

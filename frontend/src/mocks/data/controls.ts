@@ -11,6 +11,7 @@ import type {
 } from "@/api/types";
 import { CONTROL_TIMEOUT_MS } from "@/domain/control/rules";
 import { addControlEffect } from "./controlEffects";
+import { finishedScanRecords } from "./ivscans";
 import { inverterName, PLANTS } from "./plants";
 import { dayIndex, mix, plantModel, startOfDay } from "./sim";
 import { readJson, writeStore } from "./storage";
@@ -236,7 +237,11 @@ function finishedRecords(now: Date): ControlRecord[] {
 export function buildControls(now: Date): ControlRecord[] {
   const key = dayIndex(now);
   if (cache?.key !== key) cache = { key, records: generated(now) };
-  return [...finishedRecords(now), ...cache.records]
+  return [
+    ...finishedRecords(now),
+    ...finishedScanRecords(now),
+    ...cache.records,
+  ]
     .filter((c) => new Date(c.requestedAt) <= now)
     .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
 }

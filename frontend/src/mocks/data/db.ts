@@ -4,6 +4,8 @@ import type {
   ControlRecord,
   ControlRequest,
   ControlRequestBody,
+  InverterStrings,
+  IvScan,
   Page,
   PlantControl,
   Alarm,
@@ -36,7 +38,9 @@ import {
   pendingRequest,
   REQUESTERS,
 } from "./controls";
+import { createIvScan, inverterStrings, ivScan, pendingScan } from "./ivscans";
 import { PLANTS, plantControl, simulatePlant } from "./plants";
+import { actionBlockReasons, scanConditions } from "@/domain/control/ivscan";
 import { type ControlInput, validateControl } from "@/domain/control/rules";
 
 type Account = Me & {
@@ -375,6 +379,7 @@ export const db = {
       inverters: control.inverters.map((inv) => ({
         ...inv,
         pending: pendingRequest(inv.id, now),
+        pendingScan: pendingScan(inv.id, now),
       })),
     };
   },
@@ -388,23 +393,28 @@ export const db = {
     body: ControlRequestBody,
     now = new Date(),
   ):
-    ControlRequest | "forbidden" | "not_found" | "old" | "pending" | "invalid" {
-    const seed = PLANTS.find((p) => body.inverterId?.startsWith(`${p.id}-inv`));
-    if (!seed) return "not_found";
-    if (
-      me.role === "customer" ||
-      !this.visiblePlantIds(me, seed.businessId)?.has(seed.id)
-    )
-      return "forbidden";
-    const inverter = plantControl(seed, buildAlarms(now), now).inverters.find(
-      (i) => i.id === body.inverterId,
-    );
-    if (!inverter) return "not_found";
+    | ControlRequest
+    | "forbidden"
+    | "not_found"
+    | "old"
+    | "pending"
+    | "invalid"
+    | "state" {
+    const target = this.controlTarget(me, body.inverterId, now);
+    if (typeof target === "string") return target;
+    const { seed, inverter } = target;
     if (inverter.commStatus !== "normal") return "old";
-    if (pendingRequest(inverter.id, now)) return "pending";
-    const input = toControlInput(body);
-    if (!input || !validateControl(input, inverter.activeKw).ok)
-      return "invalid";
+    if (pendingRequest(inverter.id, now) || pendingScan(inverter.id, now))
+      return "pending";
+    if (body.item === "inverter_start" || body.item === "inverter_stop") {
+      if (body.setting !== null) return "invalid";
+      // 운전 중이면 정지만, 정지 중이면 기동만 (IVS-005)
+      if ((body.item === "inverter_start") !== inverter.stopped) return "state";
+    } else {
+      const input = toControlInput(body);
+      if (!input || !validateControl(input, inverter.activeKw).ok)
+        return "invalid";
+    }
     return createControlRequest(
       {
         plantId: seed.id,
@@ -417,6 +427,83 @@ export const db = {
       },
       now,
     );
+  },
+
+  /** 제어 대상 인버터(현재 상태 포함). 권한·존재 확인 */
+  controlTarget(me: Me, inverterId: string | undefined, now: Date) {
+    const seed = PLANTS.find((p) => inverterId?.startsWith(`${p.id}-inv`));
+    if (!seed) return "not_found" as const;
+    if (
+      me.role === "customer" ||
+      !this.visiblePlantIds(me, seed.businessId)?.has(seed.id)
+    ) {
+      return "forbidden" as const;
+    }
+    const control = plantControl(seed, buildAlarms(now), now);
+    const inverter = control.inverters.find((i) => i.id === inverterId);
+    if (!inverter) return "not_found" as const;
+    return { seed, control, inverter };
+  },
+
+  /** IV 스캔 요청 (IVS-006). 조건을 충족하지 않으면 "conditions" */
+  requestIvScan(
+    me: Me,
+    inverterId: string,
+    now = new Date(),
+  ): IvScan | "forbidden" | "not_found" | "old" | "pending" | "conditions" {
+    const target = this.controlTarget(me, inverterId, now);
+    if (typeof target === "string") return target;
+    const { seed, control, inverter } = target;
+    const commOk = inverter.commStatus === "normal";
+    if (!commOk) return "old";
+    if (pendingRequest(inverter.id, now) || pendingScan(inverter.id, now))
+      return "pending";
+    const reasons = actionBlockReasons({
+      commOk,
+      stopped: inverter.stopped,
+      busy: false,
+      conditions: scanConditions({
+        commOk,
+        dcCurrentA: inverter.dcCurrentA,
+        irradianceWm2: control.irradianceWm2,
+      }),
+    });
+    if (reasons.scan) return "conditions";
+    return createIvScan(
+      {
+        plantId: seed.id,
+        plantName: seed.name,
+        inverterId: inverter.id,
+        inverterName: inverter.name,
+        requester: { id: me.id, name: me.name },
+      },
+      now,
+    );
+  },
+
+  /** IV 스캔 진행 상태. 요청한 사람만 */
+  ivScan(me: Me, id: string, now = new Date()): IvScan | "not_found" {
+    const s = ivScan(id, now);
+    if (!s || s.requesterId !== me.id) return "not_found";
+    const scan: IvScan & { requesterId?: string } = { ...s };
+    delete scan.requesterId;
+    return scan;
+  },
+
+  /** 스트링 정보와 마지막 스캔 IV 포인트 (IVS-007, 008) */
+  inverterStrings(
+    me: Me,
+    inverterId: string,
+    now = new Date(),
+  ): InverterStrings | "forbidden" | "not_found" {
+    const seed = PLANTS.find((p) => inverterId.startsWith(`${p.id}-inv`));
+    if (!seed) return "not_found";
+    if (
+      me.role === "customer" ||
+      !this.visiblePlantIds(me, seed.businessId)?.has(seed.id)
+    )
+      return "forbidden";
+    return inverterStrings(inverterId, now) ?? "not_found";
   },
 
   /** 제어 요청 진행 상태. 요청한 사람만 */
