@@ -3,6 +3,7 @@ import { authHandlers } from "./auth";
 import { businessHandlers } from "./businesses";
 import { controlHandlers } from "./controls";
 import { dashboardHandlers } from "./dashboard";
+import { equipmentHandlers } from "./equipment";
 import { plantHandlers } from "./plants";
 import { sessionHandlers } from "./session";
 
@@ -14,4 +15,5 @@ export const handlers = [
   ...dashboardHandlers,
   ...plantHandlers,
   ...controlHandlers,
+  ...equipmentHandlers,
 ];

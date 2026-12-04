@@ -6,6 +6,11 @@ import type {
   ControlRequestBody,
   InverterStrings,
   IvScan,
+  PlantPoints,
+  PointQuery,
+  Rtu,
+  RtuLog,
+  RtuLogQuery,
   Page,
   PlantControl,
   Alarm,
@@ -39,7 +44,10 @@ import {
   REQUESTERS,
 } from "./controls";
 import { createIvScan, inverterStrings, ivScan, pendingScan } from "./ivscans";
-import { PLANTS, plantControl, simulatePlant } from "./plants";
+import { PLANTS, plantControl, plantPoints, simulatePlant } from "./plants";
+import { rtuLogs, rtuOf, rtuSeed } from "./rtus";
+import { matchesPoint } from "@/domain/equipment/points";
+import { clampLogRange } from "@/domain/equipment/rtu";
 import { actionBlockReasons, scanConditions } from "@/domain/control/ivscan";
 import { type ControlInput, validateControl } from "@/domain/control/rules";
 
@@ -358,6 +366,64 @@ export const db = {
       );
     });
     return paginate(items, query.page);
+  },
+
+  /** 설비 포인트 (PNT-001). 관리자·운영자만 */
+  plantPoints(
+    me: Me,
+    query: PointQuery,
+    now = new Date(),
+  ): PlantPoints | "forbidden" | "not_found" {
+    const seed = PLANTS.find((p) => p.id === query.plantId);
+    if (!seed) return "not_found";
+    if (
+      me.role === "customer" ||
+      !this.visiblePlantIds(me, seed.businessId)?.has(seed.id)
+    ) {
+      return "forbidden";
+    }
+    const all = plantPoints(seed, buildAlarms(now), now);
+    const filter = {
+      deviceId: query.deviceId ?? "",
+      status: query.status ?? "",
+      q: query.q ?? "",
+    } as const;
+    return {
+      ...all,
+      points: all.points.filter((p) => matchesPoint(p, filter)),
+    };
+  },
+
+  /** RTU 목록 (RTU-001). 사업자의 볼 수 있는 발전소 RTU, 이름순 */
+  rtuList(me: Me, businessId: string, now = new Date()): Rtu[] | "forbidden" {
+    const ids =
+      me.role === "customer" ? null : this.visiblePlantIds(me, businessId);
+    if (!ids) return "forbidden";
+    return PLANTS.filter((p) => ids.has(p.id))
+      .map((p) => rtuOf(p, now))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  },
+
+  /** RTU 통신 로그 (RTU-002). 기간은 보관 90일 안으로 맞추고 최신순 20건씩 */
+  rtuLogs(
+    me: Me,
+    rtuId: string,
+    query: RtuLogQuery,
+    now = new Date(),
+  ): (Page<RtuLog> & { from: string; to: string }) | "forbidden" | "not_found" {
+    const seed = rtuSeed(rtuId);
+    if (!seed) return "not_found";
+    if (
+      me.role === "customer" ||
+      !this.visiblePlantIds(me, seed.businessId)?.has(seed.id)
+    ) {
+      return "forbidden";
+    }
+    const range = clampLogRange(query.from, query.to, now);
+    const logs = rtuLogs(seed, range.from, range.to, now).filter(
+      (l) => !query.result || l.result === query.result,
+    );
+    return { ...paginate(logs, query.page), ...range };
   },
 
   /** 발전소 제어 화면 (CTL-003 ~ 007). 관리자·운영자만 */

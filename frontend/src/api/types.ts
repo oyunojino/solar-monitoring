@@ -5,6 +5,12 @@ import type {
   VoltageType,
 } from "@/domain/monitoring/rules";
 import type { PeriodUnit } from "@/domain/monitoring/period";
+import type {
+  DeviceKind,
+  PointKey,
+  PointStatus,
+} from "@/domain/equipment/points";
+import type { RtuLogResult } from "@/domain/equipment/rtu";
 
 export type {
   GridStatus,
@@ -439,4 +445,76 @@ export type InverterStrings = {
   /** 마지막으로 완료된 스캔 */
   scan: { id: string; at: string; irradianceWm2: number } | null;
   strings: StringInfo[];
+};
+
+/* ---------- 설비 포인트 (PNT-001) ---------- */
+
+export type EquipmentDevice = {
+  /** 인버터 "p-haessal1-inv1", 일사량계 "p-haessal1-irr" */
+  id: string;
+  name: string;
+  kind: DeviceKind;
+};
+
+export type EquipmentPoint = {
+  deviceId: string;
+  deviceName: string;
+  key: PointKey;
+  name: string;
+  unit: string;
+  /** 반올림 전 원값. 통신 비정상(OLD)이면 null */
+  value: number | null;
+  /** 마지막 수신 시각. 받은 적이 없으면 null */
+  receivedAt: string | null;
+  status: PointStatus;
+};
+
+export type PlantPoints = {
+  plant: { id: string; name: string };
+  updatedAt: string | null;
+  /** 설비 선택 목록(필터와 관계없이 전부) */
+  devices: EquipmentDevice[];
+  /** 필터를 적용한 포인트 */
+  points: EquipmentPoint[];
+};
+
+export type PointQuery = {
+  plantId: string;
+  deviceId?: string;
+  status?: PointStatus | "";
+  q?: string;
+};
+
+/* ---------- RTU 통신 이력 (RTU-001, RTU-002) ---------- */
+
+export type Rtu = {
+  id: string;
+  /** "RTU-001" */
+  name: string;
+  plantId: string;
+  plantName: string;
+  /** MON-007과 같은 규칙. 비정상은 OLD로 표시 */
+  commStatus: CommStatus;
+  lastReceivedAt: string | null;
+  /** 연결 설비 수: 인버터 + 일사량계 */
+  deviceCount: number;
+};
+
+export type RtuLog = {
+  id: string;
+  at: string;
+  /** 현재는 주기통신만 */
+  type: "periodic";
+  result: RtuLogResult;
+  /** 실패면 null */
+  responseMs: number | null;
+  message: string;
+};
+
+export type RtuLogQuery = {
+  /** YYYY-MM-DD, 포함 */
+  from: string;
+  to: string;
+  result?: RtuLogResult | "";
+  page?: number;
 };

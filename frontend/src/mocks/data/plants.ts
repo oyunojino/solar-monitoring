@@ -1,9 +1,12 @@
 import type {
   Alarm,
+  EquipmentDevice,
+  EquipmentPoint,
   InverterControlStatus,
   InverterRealtime,
   OperationPoint,
   PlantControl,
+  PlantPoints,
   PlantRealtime,
   PlantSnapshot,
   VoltageType,
@@ -22,6 +25,11 @@ import {
   totalCurrent,
   type PhaseValues,
 } from "@/domain/monitoring/rules";
+import {
+  DEVICE_POINTS,
+  type PointKey,
+  type PointStatus,
+} from "@/domain/equipment/points";
 import { utilizationPercent } from "@/features/dashboard/rules";
 import { controlEffects, reactiveAt, stoppedAt } from "./controlEffects";
 import {
@@ -216,6 +224,9 @@ export const inverterName = (n: number) => `INV-${String(n).padStart(2, "0")}`;
 
 /* ---------- 5분 계측값 ---------- */
 
+/** DC 동작 전압(V). DC 전류는 출력 ÷ 이 전압으로 계산한다. */
+const DC_NOMINAL_V = 650;
+
 type Reading = {
   /** 수신 시각 */
   at: Date;
@@ -223,6 +234,7 @@ type Reading = {
   /** 직전 5분 구간 발전량 */
   intervalKwh: number;
   dcCurrentA: number;
+  dcVoltageV: number;
   voltage: PhaseValues;
   current: PhaseValues;
   temperatureC: number;
@@ -272,7 +284,10 @@ function simulateInverters(
         at: new Date(slot.atMs),
         outputKw,
         intervalKwh: (outputKw * INTERVAL_MIN) / 60,
-        dcCurrentA: outputKw > 0 ? (outputKw * 1000) / 650 : 0,
+        dcCurrentA: outputKw > 0 ? (outputKw * 1000) / DC_NOMINAL_V : 0,
+        // 발전 중에는 MPPT 전압 부근, 발전이 없으면 0
+        dcVoltageV:
+          outputKw > 0 ? DC_NOMINAL_V * wiggle(`${id}dc`, slotTime, 0.02) : 0,
         voltage: { r: v, s: v * 1.003, t: v * 0.997 },
         current: { r: acPerPhase, s: acPerPhase * 1.01, t: acPerPhase * 0.99 },
         temperatureC:
@@ -514,5 +529,81 @@ export function plantControl(
     updatedAt: realtime.updatedAt,
     irradianceWm2: realtime.irradianceWm2,
     inverters,
+  };
+}
+
+/**
+ * 설비 포인트 (PNT-001): 인버터 포인트 11개와 일사량계.
+ * 값은 실시간 모니터링·제어 화면과 같은 시뮬레이션의 마지막 계측값이다.
+ */
+export function plantPoints(
+  seed: PlantSeed,
+  alarms: readonly Alarm[],
+  now: Date,
+): Omit<PlantPoints, "points"> & { points: EquipmentPoint[] } {
+  const control = plantControl(seed, alarms, now);
+  const sims = simulateInverters(seed, now, false);
+  const points: EquipmentPoint[] = [];
+  const push = (
+    device: EquipmentDevice,
+    status: PointStatus,
+    receivedAt: string | null,
+    values: Partial<Record<PointKey, number | null>>,
+  ) => {
+    for (const def of DEVICE_POINTS[device.kind]) {
+      points.push({
+        deviceId: device.id,
+        deviceName: device.name,
+        key: def.key,
+        name: def.name,
+        unit: def.unit,
+        value: status === "old" ? null : (values[def.key] ?? null),
+        receivedAt,
+        status,
+      });
+    }
+  };
+  const devices: EquipmentDevice[] = control.inverters.map((inv) => ({
+    id: inv.id,
+    name: inv.name,
+    kind: "inverter",
+  }));
+  control.inverters.forEach((inv, i) => {
+    const r = sims[i].readings.at(-1);
+    const status: PointStatus =
+      inv.commStatus === "normal" && r ? "normal" : "old";
+    push(devices[i], status, inv.lastReceivedAt, {
+      active_power: inv.activeKw,
+      reactive_power: inv.reactiveKvar,
+      voltage_r: r?.voltage.r,
+      voltage_s: r?.voltage.s,
+      voltage_t: r?.voltage.t,
+      current_r: r?.current.r,
+      current_s: r?.current.s,
+      current_t: r?.current.t,
+      temperature: r?.temperatureC,
+      dc_voltage: r?.dcVoltageV,
+      dc_current: r?.dcCurrentA,
+    });
+  });
+  const meter: EquipmentDevice = {
+    id: `${seed.id}-irr`,
+    name: "일사량계",
+    kind: "irradiance_meter",
+  };
+  devices.push(meter);
+  push(
+    meter,
+    control.irradianceWm2 === null ? "old" : "normal",
+    control.updatedAt,
+    {
+      irradiance: control.irradianceWm2,
+    },
+  );
+  return {
+    plant: { id: seed.id, name: seed.name },
+    updatedAt: control.updatedAt,
+    devices,
+    points,
   };
 }
