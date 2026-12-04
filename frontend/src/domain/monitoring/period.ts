@@ -191,3 +191,26 @@ export function availabilityPercent(
   for (const slot of slots) addAvailabilitySlot(count, slot);
   return availabilityFromCount(count);
 }
+
+/** 이력 조회 기간 최대 일수(1년, 자체 설정 값) */
+export const HISTORY_MAX_DAYS = 366;
+
+export type DateRange = { from: Date; to: Date };
+
+/**
+ * 이력 조회 기간 (HIS-001). from, to는 YYYY-MM-DD이고 둘 다 포함한다.
+ * 형식이 틀리거나 시작이 끝보다 늦으면 "invalid", 1년을 넘으면 "too_long"
+ */
+export function parseDateRange(
+  from: string,
+  to: string,
+): DateRange | "invalid" | "too_long" {
+  const start = parsePeriod("day", from);
+  const end = parsePeriod("day", to);
+  if (!start || !end || start.start > end.start) return "invalid";
+  const days = Math.round(
+    (end.end.getTime() - start.start.getTime()) / 86_400_000,
+  );
+  if (days > HISTORY_MAX_DAYS) return "too_long";
+  return { from: start.start, to: end.end };
+}

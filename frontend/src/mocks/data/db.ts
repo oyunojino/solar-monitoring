@@ -1,4 +1,8 @@
 import type {
+  AlarmListQuery,
+  ControlListQuery,
+  ControlRecord,
+  Page,
   Alarm,
   Business,
   Me,
@@ -19,7 +23,11 @@ export const BUSINESSES: Business[] = [
 export { DEMO_PASSWORD } from "@/features/auth/demo-accounts";
 import { DEMO_PASSWORD } from "@/features/auth/demo-accounts";
 import { type HistoryResult, plantHistory } from "./history";
-import { PLANTS, buildAlarms, simulatePlant } from "./plants";
+import { readStore, writeStore } from "./storage";
+import { type DateRange, parseDateRange } from "@/domain/monitoring/period";
+import { buildAlarms, saveAck } from "./alarms";
+import { buildControls, REQUESTERS } from "./controls";
+import { PLANTS, simulatePlant } from "./plants";
 
 type Account = Me & {
   loginId: string;
@@ -69,22 +77,8 @@ export const REFRESH_TOKEN_TTL_SEC = 7 * 24 * 60 * 60;
 const REFRESH_KEY = "mock:refresh-session";
 const ADMIN_BUSINESS_KEY = "mock:admin-business";
 
-function read(key: string): string | null {
-  try {
-    return globalThis.localStorage?.getItem(key) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string | null) {
-  try {
-    if (value === null) globalThis.localStorage?.removeItem(key);
-    else globalThis.localStorage?.setItem(key, value);
-  } catch {
-    // 저장소를 쓸 수 없으면 메모리에만 둔다.
-  }
-}
+const read = readStore;
+const write = writeStore;
 
 type RefreshSession = { userId: string; expiresAt: number };
 
@@ -103,6 +97,25 @@ export function resetDb() {
   }
 }
 resetDb();
+
+export type ListError = "forbidden" | "invalid" | "too_long";
+
+/** 조치 내용 최대 글자 수 (ALM-002, 자체 설정 값) */
+export const ALARM_MEMO_MAX = 500;
+const PAGE_SIZE = 20;
+
+function paginate<T>(items: T[], page = 1): Page<T> {
+  const p = Math.max(1, Math.floor(page) || 1);
+  return {
+    items: items.slice((p - 1) * PAGE_SIZE, p * PAGE_SIZE),
+    page: p,
+    size: PAGE_SIZE,
+    total: items.length,
+  };
+}
+
+const plantBusiness = (plantId: string) =>
+  PLANTS.find((p) => p.id === plantId)!.businessId;
 
 const toMe = ({ id, name, role, businessId }: Account): Me => ({
   id,
@@ -261,6 +274,97 @@ export const db = {
     if (!this.visiblePlantIds(me, seed.businessId)?.has(plantId))
       return "forbidden";
     return plantHistory(seed, unit, key, now);
+  },
+
+  /** 알람 이력 (HIS-001): 기간·발전소·유형·등급·확인 여부, 발생 시각 최신순, 20건씩 */
+  alarmPage(
+    me: Me,
+    query: AlarmListQuery,
+    now = new Date(),
+  ): Page<Alarm> | ListError {
+    const scope = this.listScope(me, query);
+    if (typeof scope === "string") return scope;
+    const items = buildAlarms(now).filter((a) => {
+      const at = new Date(a.occurredAt);
+      return (
+        scope.plantIds.has(a.plantId) &&
+        at >= scope.range.from &&
+        at < scope.range.to &&
+        (!query.type || a.type === query.type) &&
+        (!query.level || a.level === query.level) &&
+        (!query.ack || a.acknowledged === (query.ack === "acked"))
+      );
+    });
+    return paginate(items, query.page);
+  },
+
+  /** 알람 확인·조치 (ALM-002). 관리자·운영자만, 조치 내용 1~500자 */
+  acknowledgeAlarm(
+    me: Me,
+    alarmId: string,
+    memo: string,
+    now = new Date(),
+  ): Alarm | "forbidden" | "not_found" | "already" | "invalid_memo" {
+    if (me.role === "customer") return "forbidden";
+    const alarm = buildAlarms(now).find((a) => a.id === alarmId);
+    if (!alarm) return "not_found";
+    if (
+      !this.visiblePlantIds(me, plantBusiness(alarm.plantId))?.has(
+        alarm.plantId,
+      )
+    ) {
+      return "forbidden";
+    }
+    if (alarm.acknowledged) return "already";
+    const text = memo.trim();
+    if (!text || text.length > ALARM_MEMO_MAX) return "invalid_memo";
+    const ack = { by: me.name, at: now.toISOString(), memo: text };
+    saveAck(alarm.id, ack);
+    return { ...alarm, acknowledged: true, ack };
+  },
+
+  /** 제어 이력 (HIS-001): 관리자·운영자만. 요청 시각 최신순, 20건씩 */
+  controlPage(
+    me: Me,
+    query: ControlListQuery,
+    now = new Date(),
+  ): Page<ControlRecord> | ListError {
+    if (me.role === "customer") return "forbidden";
+    const scope = this.listScope(me, query);
+    if (typeof scope === "string") return scope;
+    const items = buildControls(now).filter((c) => {
+      const at = new Date(c.requestedAt);
+      return (
+        scope.plantIds.has(c.plantId) &&
+        at >= scope.range.from &&
+        at < scope.range.to &&
+        (!query.inverterId || c.inverterId === query.inverterId) &&
+        (!query.requesterId || c.requester.id === query.requesterId) &&
+        (!query.result || c.result === query.result)
+      );
+    });
+    return paginate(items, query.page);
+  },
+
+  /** 제어 요청자 목록(조회 조건용) */
+  controlRequesters(me: Me): { id: string; name: string }[] | "forbidden" {
+    return me.role === "customer" ? "forbidden" : REQUESTERS;
+  },
+
+  /** 이력 조회 공통: 기간 확인, 볼 수 있는 발전소(선택 발전소면 그것만) */
+  listScope(
+    me: Me,
+    query: { businessId: string; from: string; to: string; plantId?: string },
+  ): { range: DateRange; plantIds: Set<string> } | ListError {
+    const visible = this.visiblePlantIds(me, query.businessId);
+    if (!visible) return "forbidden";
+    if (query.plantId && !visible.has(query.plantId)) return "forbidden";
+    const range = parseDateRange(query.from, query.to);
+    if (typeof range === "string") return range;
+    return {
+      range,
+      plantIds: query.plantId ? new Set([query.plantId]) : visible,
+    };
   },
 
   unreadAlarmCount(me: Me, businessId: string): UnreadAlarmCount | null {

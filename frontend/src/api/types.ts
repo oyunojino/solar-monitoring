@@ -84,12 +84,95 @@ export type Alarm = {
   inverterName: string | null;
   /** 예: "INV-03 통신 두절" */
   message: string;
+  /** 발전소 단위 알람의 내용. 예: "정전 감지", "전압 이상". 없으면 null */
+  detail: string | null;
   /** ISO 8601 */
   occurredAt: string;
   /** 담당자 확인 여부 (ALM-002) */
   acknowledged: boolean;
+  /** 확인 기록 (ALM-002). 미확인이면 null */
+  ack: AlarmAck | null;
   /** 해제 시각. 해제 전이면 null (ALM-004: 정상 상태 10분 유지 시 해제) */
   resolvedAt: string | null;
+};
+
+/** 알람 확인·조치 기록 (ALM-002) */
+export type AlarmAck = {
+  /** 확인한 담당자 이름 */
+  by: string;
+  at: string;
+  /** 조치 내용(500자 이내) */
+  memo: string;
+};
+
+/** 목록 한 페이지. page는 1부터 */
+export type Page<T> = {
+  items: T[];
+  page: number;
+  size: number;
+  total: number;
+};
+
+/** 알람 이력 조회 조건 (HIS-001) */
+export type AlarmListQuery = {
+  businessId: string;
+  /** YYYY-MM-DD, 포함 */
+  from: string;
+  /** YYYY-MM-DD, 포함 */
+  to: string;
+  plantId?: string;
+  type?: AlarmType;
+  level?: AlarmLevel;
+  ack?: "acked" | "unacked";
+  page?: number;
+};
+
+/* ---------- 제어 이력 ---------- */
+
+/** 제어 항목. 제어(8단계)와 IV 스캔·기동정지(9단계)가 기록한다. */
+export type ControlItem =
+  | "active_power"
+  | "reactive_power"
+  | "power_factor"
+  | "iv_scan"
+  | "inverter_start"
+  | "inverter_stop";
+
+/** 제어 결과. IV 스캔은 성공 대신 완료 */
+export type ControlResult = "success" | "completed" | "failure" | "timeout";
+
+/** 설정값. 항목에 따라 형태가 다르다. */
+export type ControlSetting =
+  | { kind: "percent"; value: number }
+  | { kind: "kvar"; value: number }
+  | { kind: "power_factor"; mode: "lagging" | "leading"; value: number }
+  | { kind: "mppt" }
+  | null;
+
+export type ControlRecord = {
+  id: string;
+  requestedAt: string;
+  requester: { id: string; name: string };
+  plantId: string;
+  plantName: string;
+  inverterId: string;
+  inverterName: string;
+  item: ControlItem;
+  setting: ControlSetting;
+  result: ControlResult;
+};
+
+/** 제어 이력 조회 조건 (HIS-001) */
+export type ControlListQuery = {
+  businessId: string;
+  from: string;
+  to: string;
+  plantId?: string;
+  /** 제어·IV 스캔 화면의 선택 인버터 */
+  inverterId?: string;
+  requesterId?: string;
+  result?: ControlResult;
+  page?: number;
 };
 
 /* ---------- 발전소 ---------- */

@@ -34,7 +34,7 @@ function toUrl(path: string): string {
 async function send(path: string, init: RequestInit): Promise<Response> {
   await waitForMocks();
   const headers = new Headers(init.headers);
-  headers.set("Accept", "application/json");
+  if (!headers.has("Accept")) headers.set("Accept", "application/json");
   if (init.body !== undefined) headers.set("Content-Type", "application/json");
   const token = getAccessToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -116,3 +116,20 @@ export const api = {
   put: <T>(path: string, body: unknown) =>
     apiFetch<T>(path, { method: "PUT", body: JSON.stringify(body) }),
 };
+
+/**
+ * 스트림 응답(SSE 등)을 그대로 돌려준다. 인증·토큰 갱신은 apiFetch와 같다.
+ * 실패 응답이면 ApiError를 던진다.
+ */
+export async function apiStream(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  let res = await send(path, init);
+  if (res.status === 401) {
+    if (await refreshAccessToken()) res = await send(path, init);
+    else onAuthFailure?.();
+  }
+  if (!res.ok) throw await toError(res);
+  return res;
+}

@@ -8,6 +8,7 @@ import {
   comparisonPeriod,
   dailyAverage,
   formatChange,
+  parseDateRange,
   parsePeriod,
   periodKey,
   periodUntil,
@@ -187,5 +188,25 @@ describe("가동률 (PMON-013)", () => {
   it("발전 가능 시간이 없으면 null", () => {
     expect(availabilityPercent([slot(10, false)])).toBeNull();
     expect(availabilityPercent([])).toBeNull();
+  });
+});
+
+describe("이력 조회 기간 (HIS-001)", () => {
+  it("시작일 0시부터 종료일 다음 날 0시 전까지", () => {
+    expect(parseDateRange("2026-11-04", "2026-12-03")).toEqual({
+      from: D(2026, 11, 4),
+      to: D(2026, 12, 4),
+    });
+  });
+
+  it("형식이 틀리거나 시작이 끝보다 늦으면 invalid, 1년을 넘으면 too_long", () => {
+    expect(parseDateRange("2026-12-04", "2026-12-03")).toBe("invalid");
+    expect(parseDateRange("2026-12", "2026-12-03")).toBe("invalid");
+    // 2025-12-03 ~ 2026-12-03은 366일
+    expect(parseDateRange("2025-12-03", "2026-12-03")).toEqual({
+      from: D(2025, 12, 3),
+      to: D(2026, 12, 4),
+    });
+    expect(parseDateRange("2025-12-02", "2026-12-03")).toBe("too_long");
   });
 });

@@ -1,6 +1,5 @@
 import type {
   Alarm,
-  AlarmType,
   InverterRealtime,
   PlantRealtime,
   PlantSnapshot,
@@ -20,7 +19,6 @@ import {
   totalCurrent,
   type PhaseValues,
 } from "@/domain/monitoring/rules";
-import { ALARM_LEVEL_BY_TYPE } from "@/features/alarm/rules";
 import { utilizationPercent } from "@/features/dashboard/rules";
 import {
   INTERVAL_MIN,
@@ -234,9 +232,6 @@ type InverterSim = {
   readings: Reading[];
 };
 
-const minutesAgo = (now: Date, minutes: number) =>
-  new Date(now.getTime() - minutes * 60_000);
-
 /** 오늘 0시부터 조회 시각까지 인버터별 5분 계측값 */
 function simulateInverters(
   seed: PlantSeed,
@@ -287,103 +282,7 @@ function simulateInverters(
   return sims;
 }
 
-/* ---------- 가상 알람: 조회 시각 기준 상대 시간 ---------- */
-
-type AlarmSeed = {
-  id: string;
-  plantId: string;
-  inverter?: number;
-  type: AlarmType;
-  message: string;
-  minutesAgo: number;
-  acknowledged: boolean;
-  resolvedMinutesAgo?: number;
-};
-
-const ALARM_SEEDS: AlarmSeed[] = [
-  {
-    id: "al-1",
-    plantId: "p-baramgol",
-    type: "grid_fault",
-    message: "계통 이상(정전)",
-    minutesAgo: 30,
-    acknowledged: false,
-  },
-  {
-    id: "al-2",
-    plantId: "p-deulnyeok",
-    inverter: 3,
-    type: "comm_loss",
-    message: "INV-03 통신 두절",
-    minutesAgo: 65,
-    acknowledged: false,
-  },
-  {
-    id: "al-3",
-    plantId: "p-haessal1",
-    inverter: 4,
-    type: "low_generation",
-    message: "INV-04 발전 저하",
-    minutesAgo: 50,
-    acknowledged: false,
-  },
-  {
-    id: "al-4",
-    plantId: "p-solmaru",
-    type: "comm_loss",
-    message: "RTU 통신 두절",
-    minutesAgo: 120,
-    acknowledged: true,
-  },
-  {
-    id: "al-5",
-    plantId: "p-noeul",
-    inverter: 2,
-    type: "inverter_fault",
-    message: "INV-02 인버터 고장",
-    minutesAgo: 300,
-    acknowledged: true,
-    resolvedMinutesAgo: 240,
-  },
-  {
-    id: "al-6",
-    plantId: "p-gangbyeon",
-    inverter: 1,
-    type: "comm_loss",
-    message: "INV-01 통신 두절",
-    minutesAgo: 40,
-    acknowledged: false,
-  },
-  {
-    id: "al-7",
-    plantId: "p-pureundeul",
-    inverter: 2,
-    type: "low_generation",
-    message: "INV-02 발전 저하",
-    minutesAgo: 200,
-    acknowledged: true,
-  },
-];
-
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
-
-export function buildAlarms(now: Date): Alarm[] {
-  return ALARM_SEEDS.map((a) => ({
-    id: a.id,
-    plantId: a.plantId,
-    plantName: PLANTS.find((p) => p.id === a.plantId)!.name,
-    inverterName: a.inverter === undefined ? null : inverterName(a.inverter),
-    type: a.type,
-    level: ALARM_LEVEL_BY_TYPE[a.type],
-    message: a.message,
-    occurredAt: minutesAgo(now, a.minutesAgo).toISOString(),
-    acknowledged: a.acknowledged,
-    resolvedAt:
-      a.resolvedMinutesAgo === undefined
-        ? null
-        : iso(minutesAgo(now, a.resolvedMinutesAgo)),
-  }));
-}
 
 /* ---------- 날씨(가상). 실제로는 백엔드가 기상청 Open API로 받는다. ---------- */
 

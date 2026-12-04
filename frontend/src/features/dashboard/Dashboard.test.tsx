@@ -75,7 +75,7 @@ describe("알람 요약 (DASH-002)", () => {
     const list = await screen.findByRole("list", { name: "미확인 알람 목록" });
     const items = within(list).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual([
-      "긴급11:30:00바람골발전소계통 이상(정전)",
+      "긴급11:30:00바람골발전소계통 이상(정전 감지)",
       "정보11:10:00햇살1발전소INV-04 발전 저하",
       "경고10:55:00들녘발전소INV-03 통신 두절",
     ]);

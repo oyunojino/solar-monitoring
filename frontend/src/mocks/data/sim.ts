@@ -36,7 +36,7 @@ export function hashOf(seed: string): number {
 }
 
 /** 정수 세 개로 만드는 0~1 난수. 같은 입력이면 같은 값 */
-function mix(a: number, b: number, c: number): number {
+export function mix(a: number, b: number, c: number): number {
   let h =
     Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^
     Math.imul((b + 0x632be5ab) | 0, 0xc2b2ae35) ^
@@ -70,7 +70,7 @@ const SUN = Float64Array.from({ length: SLOTS_PER_DAY + 1 }, (_, s) =>
 
 export const startOfDay = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const dayIndex = (d: Date) =>
+export const dayIndex = (d: Date) =>
   Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
 
 /** 계절 계수: 5월 중순이 가장 크고 12월 말이 가장 작다. */
