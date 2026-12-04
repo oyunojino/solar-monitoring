@@ -185,3 +185,64 @@ describe("IV 스캔 (IVS-006)", () => {
     expect(progress).toHaveTextContent(/^정지요청→전송 중/);
   });
 });
+
+describe("IV SCAN POINTS·스트링 정보 (IVS-007, 008)", () => {
+  it("마지막 스캔, 스트링 1~3 곡선(범례·요약), 최대 4개, 표로 보기", async () => {
+    const user = userEvent.setup();
+    await renderPanel("p-haessal1", 2);
+    const tabs = await screen.findByRole("region", {
+      name: "IV 스캔과 제어 이력",
+    });
+    expect(
+      within(tabs)
+        .getAllByRole("tab")
+        .map((t) => t.textContent),
+    ).toEqual(["IV SCAN POINTS", "스트링 정보", "제어 이력 (최근 10건)"]);
+    expect(await within(tabs).findByText(/마지막 스캔/)).toHaveTextContent(
+      /^마지막 스캔 12\.02 12:00 · 일사량 \d+ W\/m²$/,
+    );
+    const legend = within(tabs).getByRole("list", { name: "범례" });
+    expect(legend).toHaveTextContent(
+      "스트링 1 (실선)스트링 2 (긴 점선)스트링 3 (짧은 점선)",
+    );
+    expect(within(tabs).getByRole("img")).toHaveAccessibleName(
+      /^전압-전류 곡선, 스트링 1\(S-013\) 단락전류 \d+ A, 개방전압 8\d\d V; 스트링 2\(S-014\)/,
+    );
+
+    const group = within(tabs).getByRole("group", { name: /겹쳐 볼 스트링/ });
+    await user.click(within(group).getByRole("checkbox", { name: "스트링 2" }));
+    await user.click(within(group).getByRole("checkbox", { name: "스트링 5" }));
+    await user.click(within(group).getByRole("checkbox", { name: "스트링 6" }));
+    expect(legend).toHaveTextContent(
+      "스트링 1 (실선)스트링 3 (짧은 점선)스트링 5 (긴 점선)스트링 6 (1점 쇄선)",
+    );
+    expect(
+      within(group).getByRole("checkbox", { name: "스트링 7" }),
+    ).toBeDisabled();
+    expect(group).toHaveAccessibleName("겹쳐 볼 스트링 (최대 4개, 4개 선택)");
+
+    const table = within(tabs).getByRole("table", { name: "IV SCAN POINTS" });
+    expect(within(table).getAllByRole("row")).toHaveLength(22);
+    expect(within(table).getAllByRole("columnheader")).toHaveLength(9);
+
+    await user.click(within(tabs).getByRole("tab", { name: "스트링 정보" }));
+    const strings = await within(tabs).findByRole("table", {
+      name: "스트링 정보",
+    });
+    const rows = within(strings).getAllByRole("row");
+    expect(rows).toHaveLength(13);
+    expect(
+      within(rows[1])
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["S-013", "스트링 1", "21"]);
+  });
+
+  it("OLD 인버터는 스캔 데이터 없음", async () => {
+    await renderPanel("p-deulnyeok", 3);
+    const tabs = await screen.findByRole("region", {
+      name: "IV 스캔과 제어 이력",
+    });
+    expect(tabs).toHaveTextContent("-- 스캔 데이터가 없습니다.");
+  });
+});
