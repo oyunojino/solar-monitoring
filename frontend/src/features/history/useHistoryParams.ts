@@ -49,12 +49,20 @@ export function useHistoryParams() {
     [router, pathname],
   );
 
+  /** 기록을 남기지 않고 바꾼다(알람 선택). */
+  const replace = useCallback(
+    (p: HistoryParams) =>
+      router.replace(`${pathname}?${toHistorySearch(p)}`, { scroll: false }),
+    [router, pathname],
+  );
+
   return {
     params,
     plants,
     canSeeControls,
     now,
     apply,
+    replace,
     loading: plants.isPending || me.isPending,
   };
 }

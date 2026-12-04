@@ -17,6 +17,16 @@ type DataTableProps<T> = {
   /** 고정 높이 스크롤 영역. 헤더는 위에 고정된다. */
   height?: "short" | "normal" | "tall";
   empty?: ReactNode;
+  /**
+   * 행 선택. 행을 누르거나 첫 칸의 버튼(키보드)으로 고른다.
+   * 고른 행은 배경과 왼쪽 막대, 버튼의 aria-pressed로 알린다.
+   */
+  selection?: {
+    selectedKey: string | null;
+    onSelect: (row: T) => void;
+    /** 선택 버튼의 이름(예: "12.03 10:31:04 바람골발전소 계통 이상") */
+    label: (row: T) => string;
+  };
 };
 
 const HEIGHT = { short: "h-[260px]", normal: "h-[360px]", tall: "h-[520px]" };
@@ -28,6 +38,7 @@ export function DataTable<T>({
   rowKey,
   height,
   empty = "데이터가 없습니다.",
+  selection,
 }: DataTableProps<T>) {
   const align = (c: Column<T>) =>
     c.align === "left" ? "text-left" : "text-right";
@@ -62,21 +73,52 @@ export function DataTable<T>({
               </td>
             </tr>
           ) : (
-            rows.map((row) => (
-              <tr key={rowKey(row)}>
-                {columns.map((c) => (
-                  <td
-                    key={c.key}
-                    className={cn(
-                      "border-b border-ln px-2.5 py-3 whitespace-nowrap",
-                      align(c),
-                    )}
-                  >
-                    {c.cell(row)}
-                  </td>
-                ))}
-              </tr>
-            ))
+            rows.map((row) => {
+              const key = rowKey(row);
+              const selected = selection?.selectedKey === key;
+              return (
+                <tr
+                  key={key}
+                  onClick={
+                    selection ? () => selection.onSelect(row) : undefined
+                  }
+                  className={cn(
+                    selection && "cursor-pointer hover:bg-sf2",
+                    selected && "bg-sf2 shadow-[inset_3px_0_0_var(--ac)]",
+                  )}
+                >
+                  {columns.map((c, i) => (
+                    <td
+                      key={c.key}
+                      className={cn(
+                        "border-b border-ln px-2.5 py-3 whitespace-nowrap",
+                        align(c),
+                      )}
+                    >
+                      {selection && i === 0 ? (
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          aria-label={selection.label(row)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selection.onSelect(row);
+                          }}
+                          className={cn(
+                            "rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ac",
+                            selected && "font-semibold",
+                          )}
+                        >
+                          {c.cell(row)}
+                        </button>
+                      ) : (
+                        c.cell(row)
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })
           )}
         </tbody>
       </table>

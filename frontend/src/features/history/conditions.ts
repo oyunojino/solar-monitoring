@@ -23,6 +23,8 @@ export type HistoryParams = {
   requesterId: string;
   result: ControlResult | "";
   page: number;
+  /** 확인·조치 패널에서 고른 알람(알람 이력만) */
+  alarmId: string;
 };
 
 /** 기본 조회 기간: 최근 30일(오늘 포함) */
@@ -106,6 +108,7 @@ export function parseHistoryParams(
     requesterId: alarm ? "" : (search.get("requester") ?? ""),
     result: alarm ? "" : oneOf(RESULTS, search.get("result")),
     page: page > 1 ? page : 1,
+    alarmId: alarm ? (search.get("alarm") ?? "") : "",
   };
 }
 
@@ -122,6 +125,7 @@ export function toHistorySearch(p: HistoryParams): string {
   ];
   for (const [key, value] of optional) if (value) s.set(key, String(value));
   if (p.page > 1) s.set("page", String(p.page));
+  if (p.alarmId) s.set("alarm", p.alarmId);
   return s.toString();
 }
 
@@ -138,4 +142,5 @@ export const switchTab = (
   requesterId: "",
   result: "",
   page: 1,
+  alarmId: "",
 });

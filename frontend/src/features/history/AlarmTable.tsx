@@ -10,13 +10,14 @@ import {
 import { alarmTarget, formatEventTime } from "./labels";
 
 /** 알람 이력 표 (HIS-001) */
-export function AlarmTable({
-  alarms,
-  now,
-}: {
+type AlarmTableProps = {
   alarms: readonly Alarm[];
   now: Date;
-}) {
+  /** 확인·조치할 알람 선택(관리자·운영자) */
+  selection?: { selectedId: string | null; onSelect: (alarm: Alarm) => void };
+};
+
+export function AlarmTable({ alarms, now, selection }: AlarmTableProps) {
   const columns: Column<Alarm>[] = [
     {
       key: "at",
@@ -58,6 +59,14 @@ export function AlarmTable({
       rowKey={(a) => a.id}
       height="tall"
       empty="조건에 맞는 알람이 없습니다."
+      selection={
+        selection && {
+          selectedKey: selection.selectedId,
+          onSelect: selection.onSelect,
+          label: (a) =>
+            `${formatEventTime(a.occurredAt, now)} ${a.plantName} ${ALARM_TYPE_LABEL[a.type]} ${a.acknowledged ? "확인" : "미확인"}`,
+        }
+      }
     />
   );
 }

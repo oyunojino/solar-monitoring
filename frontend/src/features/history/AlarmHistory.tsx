@@ -8,6 +8,7 @@ import {
   switchTab,
   toHistorySearch,
 } from "./conditions";
+import { AckPanel } from "./AckPanel";
 import { AlarmTable } from "./AlarmTable";
 import { HistoryFilters } from "./HistoryFilters";
 import { useAlarmPage, useControlPage } from "./queries";
@@ -15,7 +16,7 @@ import { useHistoryParams } from "./useHistoryParams";
 
 /** 알람/제어 이력 (HIS-001, ALM-002) */
 export function AlarmHistory() {
-  const { params, plants, canSeeControls, now, apply, loading } =
+  const { params, plants, canSeeControls, now, apply, replace, loading } =
     useHistoryParams();
   const alarms = useAlarmPage(params);
   const controls = useControlPage(params);
@@ -25,8 +26,11 @@ export function AlarmHistory() {
   if (!params || !plants.data) return <Loading />;
 
   const list = params.tab === "alarm" ? alarms : controls;
+  const selected = alarms.data?.items.find((a) => a.id === params.alarmId);
   const submit = (p: HistoryParams) =>
-    toHistorySearch(p) === toHistorySearch(params) ? list.refetch() : apply(p);
+    toHistorySearch(p) === toHistorySearch(params)
+      ? list.refetch()
+      : apply({ ...p, alarmId: "" });
   const tabs: { key: HistoryTab; label: string }[] = [
     { key: "alarm", label: "알람 이력" },
     ...(canSeeControls
@@ -62,18 +66,38 @@ export function AlarmHistory() {
           ) : (
             <>
               {params.tab === "alarm" && alarms.data && (
-                <AlarmTable alarms={alarms.data.items} now={now} />
+                <AlarmTable
+                  alarms={alarms.data.items}
+                  now={now}
+                  selection={
+                    canSeeControls
+                      ? {
+                          selectedId: params.alarmId || null,
+                          onSelect: (a) =>
+                            replace({ ...params, alarmId: a.id }),
+                        }
+                      : undefined
+                  }
+                />
               )}
               <Pagination
                 page={list.data.page}
                 size={list.data.size}
                 total={list.data.total}
-                onChange={(page) => apply({ ...params, page })}
+                onChange={(page) => apply({ ...params, page, alarmId: "" })}
               />
             </>
           )}
         </Tabs>
       </Panel>
+      {params.tab === "alarm" && canSeeControls && (
+        <AckPanel
+          selectedId={params.alarmId}
+          alarm={selected ?? null}
+          loading={alarms.isFetching}
+          now={now}
+        />
+      )}
     </div>
   );
 }

@@ -28,6 +28,7 @@ describe("이력 조회 조건 (HIS-001)", () => {
       requesterId: "",
       result: "",
       page: 1,
+      alarmId: "",
     });
   });
 
@@ -46,6 +47,8 @@ describe("이력 조회 조건 (HIS-001)", () => {
       page: 3,
     });
     expect(parse("plant=p-z&page=-2")).toMatchObject({ plantId: "", page: 1 });
+    expect(parse("alarm=al-1").alarmId).toBe("al-1");
+    expect(parse("tab=control&alarm=al-1").alarmId).toBe("");
   });
 
   it("고객은 제어 이력 탭을 쓸 수 없다", () => {
