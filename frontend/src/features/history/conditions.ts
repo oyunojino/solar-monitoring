@@ -22,6 +22,8 @@ export type HistoryParams = {
   ack: "acked" | "unacked" | "";
   requesterId: string;
   result: ControlResult | "";
+  /** 제어 이력의 인버터 조건(제어·IV 스캔 화면에서 들어온 경우) */
+  inverterId: string;
   page: number;
   /** 확인·조치 패널에서 고른 알람(알람 이력만) */
   alarmId: string;
@@ -107,10 +109,32 @@ export function parseHistoryParams(
     ack: alarm ? oneOf(["acked", "unacked"] as const, search.get("ack")) : "",
     requesterId: alarm ? "" : (search.get("requester") ?? ""),
     result: alarm ? "" : oneOf(RESULTS, search.get("result")),
+    inverterId: alarm
+      ? ""
+      : inverterOf(search.get("inverter"), plant, options.plantIds),
     page: page > 1 ? page : 1,
     alarmId: alarm ? (search.get("alarm") ?? "") : "",
   };
 }
+
+/** 인버터 id("p-haessal1-inv3")는 주소의 발전소에 속할 때만 쓴다. */
+function inverterOf(
+  id: string | null,
+  plant: string,
+  plantIds: ReadonlySet<string>,
+): string {
+  if (!id || !plantIds.has(plant)) return "";
+  const prefix = `${plant}-inv`;
+  return id.startsWith(prefix) && /^\d+$/.test(id.slice(prefix.length))
+    ? id
+    : "";
+}
+
+/** "p-haessal1-inv3" → "INV-03" */
+export const inverterLabel = (id: string) => {
+  const n = Number(id.match(/-inv(\d+)$/)?.[1]);
+  return Number.isFinite(n) ? `INV-${String(n).padStart(2, "0")}` : id;
+};
 
 /** 조회 조건을 주소 쿼리로. 빈 조건과 1페이지는 뺀다. */
 export function toHistorySearch(p: HistoryParams): string {
@@ -122,6 +146,7 @@ export function toHistorySearch(p: HistoryParams): string {
     ["ack", p.ack],
     ["requester", p.requesterId],
     ["result", p.result],
+    ["inverter", p.inverterId],
   ];
   for (const [key, value] of optional) if (value) s.set(key, String(value));
   if (p.page > 1) s.set("page", String(p.page));
@@ -141,6 +166,7 @@ export const switchTab = (
   ack: "",
   requesterId: "",
   result: "",
+  inverterId: "",
   page: 1,
   alarmId: "",
 });

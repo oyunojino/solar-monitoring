@@ -5,7 +5,7 @@ import type { PlantListItem } from "@/api/types";
 import { Button, Input, Select } from "@/components/ui";
 import { periodKey } from "@/domain/monitoring/period";
 import { ALARM_LEVEL_LABEL, ALARM_TYPE_LABEL } from "@/features/alarm/rules";
-import { clampRange, type HistoryParams } from "./conditions";
+import { clampRange, type HistoryParams, inverterLabel } from "./conditions";
 import {
   ALARM_TYPE_ORDER,
   CONTROL_RESULT,
@@ -38,7 +38,13 @@ export function HistoryFilters({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    onSubmit({ ...draft, ...clampRange(draft.from, draft.to, now), page: 1 });
+    onSubmit({
+      ...draft,
+      ...clampRange(draft.from, draft.to, now),
+      // 발전소를 바꾸면 인버터 조건은 풀린다.
+      inverterId: draft.plantId === applied.plantId ? draft.inverterId : "",
+      page: 1,
+    });
   };
 
   return (
@@ -148,6 +154,19 @@ export function HistoryFilters({
             ))}
           </Select>
         </>
+      )}
+      {applied.inverterId && (
+        <span className="inline-flex min-h-9 items-center gap-1 rounded-md border border-ac px-2.5 text-sm">
+          {inverterLabel(applied.inverterId)}만 보기
+          <button
+            type="button"
+            aria-label={`${inverterLabel(applied.inverterId)} 조건 해제`}
+            className="rounded-sm px-1 text-mu hover:text-tx focus-visible:outline-2 focus-visible:outline-ac"
+            onClick={() => onSubmit({ ...applied, inverterId: "", page: 1 })}
+          >
+            ×
+          </button>
+        </span>
       )}
       <Button type="submit" variant="primary">
         조회

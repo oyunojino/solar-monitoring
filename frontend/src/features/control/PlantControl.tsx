@@ -4,6 +4,7 @@ import { RefreshBar } from "@/components/layout";
 import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
 import { PlantBar } from "@/features/realtime/PlantBar";
 import { useSelectedPlant } from "@/features/realtime/useSelectedPlant";
+import { ControlActivity } from "./ControlActivity";
 import { InverterCommList } from "./InverterCommList";
 import { InverterControl } from "./InverterControl";
 import { OperationStatus } from "./OperationStatus";
@@ -64,6 +65,7 @@ export function PlantControl() {
           <div className="flex min-w-0 flex-col gap-4">
             <OperationStatus inverter={inverter} />
             <InverterControl key={inverter.id} inverter={inverter} />
+            <ControlActivity plantId={plant.id} inverter={inverter} />
           </div>
         </div>
       )}

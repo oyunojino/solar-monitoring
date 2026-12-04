@@ -25,19 +25,16 @@ export const useAlarmPage = (p: HistoryParams | null) =>
     { enabled: p?.tab === "alarm", placeholderData: keepPreviousData },
   );
 
-export const useControlPage = (
-  p: HistoryParams | null,
-  query?: { inverterId?: string },
-) =>
+export const useControlPage = (p: HistoryParams | null) =>
   useBusinessQuery(
-    ["controls", "list", p, query?.inverterId],
+    ["controls", "list", p],
     (businessId) =>
       getControls({
         businessId,
         from: p!.from,
         to: p!.to,
         plantId: opt(p!.plantId),
-        inverterId: query?.inverterId,
+        inverterId: opt(p!.inverterId),
         requesterId: opt(p!.requesterId),
         result: opt(p!.result),
         page: p!.page,

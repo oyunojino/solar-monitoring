@@ -1,7 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requestControl } from "@/api/controls";
 import type { ControlRecord } from "@/api/types";
+import { controlOutcomeSettings } from "@/mocks/data/controls";
 import { useBusinessSelection } from "@/features/business";
 import { loginAs } from "@/test/auth";
 import { renderWithProviders } from "@/test/render";
@@ -134,6 +136,38 @@ describe("제어 이력 탭", () => {
     await user.click(screen.getByRole("tab", { name: "알람 이력" }));
     expect(nav.push).toHaveBeenCalledWith(
       "/history?tab=alarm&from=2026-10-01&to=2026-12-03&plant=p-haessal1",
+      {
+        scroll: false,
+      },
+    );
+  });
+
+  it("제어 화면에서 들어오면 인버터 조건을 칩으로 보여 주고 해제할 수 있다", async () => {
+    const user = userEvent.setup();
+    loginAs("admin");
+    // 생성된 이력에 없을 수 있어 요청 하나를 남긴다.
+    controlOutcomeSettings.force = "success";
+    controlOutcomeSettings.delayMs = [0, 0];
+    await requestControl({
+      inverterId: "p-haessal1-inv2",
+      item: "active_power",
+      setting: { kind: "mppt" },
+    });
+    controlOutcomeSettings.force = null;
+    controlOutcomeSettings.delayMs = [2000, 4000];
+    nav.search =
+      "tab=control&from=2026-01-01&to=2026-12-03&plant=p-haessal1&inverter=p-haessal1-inv2";
+    renderWithProviders(<AlarmHistory />);
+    const table = await screen.findByRole("table", { name: "제어 이력" });
+    const targets = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => within(r).getAllByRole("cell")[2].textContent);
+    expect(new Set(targets)).toEqual(new Set(["햇살1발전소 INV-02"]));
+    expect(screen.getByText(/INV-02만 보기/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "INV-02 조건 해제" }));
+    expect(nav.push).toHaveBeenCalledWith(
+      "/history?tab=control&from=2026-01-01&to=2026-12-03&plant=p-haessal1",
       {
         scroll: false,
       },

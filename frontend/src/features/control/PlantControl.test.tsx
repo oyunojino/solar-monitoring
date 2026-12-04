@@ -3,10 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useBusinessSelection } from "@/features/business";
 import { loginAs } from "@/test/auth";
+import { requestControl } from "@/api/controls";
+import { controlOutcomeSettings } from "@/mocks/data/controls";
 import { renderWithProviders } from "@/test/render";
 import { PlantControl } from "./PlantControl";
 
-vi.mock("@/components/charts/EnergyBarChart", () => ({ default: () => null }));
+vi.mock("@/components/charts/TrendLineChart", () => ({ default: () => null }));
 
 const nav = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -95,6 +97,82 @@ describe("인버터 운전 현황 (CTL-005)", () => {
     });
     expect(panel).toHaveTextContent(
       "유효전력--kW무효전력--kvar+ 지상 · − 진상역률--",
+    );
+  });
+});
+
+describe("운전 추이와 최근 제어 이력 (CTL-007, HIS-001)", () => {
+  it("유효전력·무효전력·역률 추이를 요약과 표로 보여 준다", async () => {
+    renderPage("plant=p-haessal1&inverter=p-haessal1-inv1");
+    const panel = await screen.findByRole("region", {
+      name: "운전 추이와 제어 이력",
+    });
+    const charts = within(panel).getAllByRole("img");
+    expect(
+      charts.map((c) => c.getAttribute("aria-label")!.split(":")[0]),
+    ).toEqual([
+      "유효전력 최근 1시간",
+      "무효전력 최근 1시간",
+      "역률 최근 1시간",
+    ]);
+    expect(panel).toHaveTextContent("가로축 10:55 ~ 11:55 · 5분 간격");
+    const table = within(panel).getByRole("table", {
+      name: "최근 1시간 운전 추이",
+    });
+    expect(within(table).getAllByRole("row")).toHaveLength(14);
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["시각", "유효전력(kW)", "무효전력(kvar)", "역률"]);
+  });
+
+  it("OLD 인버터는 수신된 데이터가 없다고 알린다", async () => {
+    renderPage("plant=p-deulnyeok&inverter=p-deulnyeok-inv3");
+    const panel = await screen.findByRole("region", {
+      name: "운전 추이와 제어 이력",
+    });
+    expect(panel).toHaveTextContent("-- 수신된 데이터가 없습니다.");
+  });
+
+  it("제어 이력 탭은 선택 인버터의 최근 10건, 전체 이력으로 연결", async () => {
+    loginAs("operator");
+    controlOutcomeSettings.force = "failure";
+    controlOutcomeSettings.delayMs = [0, 0];
+    await requestControl({
+      inverterId: "p-haessal1-inv1",
+      item: "active_power",
+      setting: { kind: "percent", value: 70 },
+    });
+    controlOutcomeSettings.force = null;
+    controlOutcomeSettings.delayMs = [2000, 4000];
+
+    const user = userEvent.setup();
+    renderPage("plant=p-haessal1&inverter=p-haessal1-inv1");
+    const panel = await screen.findByRole("region", {
+      name: "운전 추이와 제어 이력",
+    });
+    await user.click(
+      within(panel).getByRole("tab", { name: "제어 이력 (최근 10건)" }),
+    );
+    const table = await within(panel).findByRole("table", {
+      name: "제어 이력",
+    });
+    const rows = within(table).getAllByRole("row");
+    expect(rows.length).toBeLessThanOrEqual(11);
+    expect(
+      within(rows[0]).queryByRole("columnheader", { name: "대상" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(rows[1])
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["12.03 12:00:00", "이운영", "유효전력", "70 %", "실패"]);
+    expect(
+      within(panel).getByRole("link", { name: "전체 이력 보기" }),
+    ).toHaveAttribute(
+      "href",
+      "/history?tab=control&plant=p-haessal1&inverter=p-haessal1-inv1",
     );
   });
 });

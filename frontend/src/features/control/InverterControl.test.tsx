@@ -8,6 +8,8 @@ import { loginAs } from "@/test/auth";
 import { renderWithProviders } from "@/test/render";
 import { PlantControl } from "./PlantControl";
 
+vi.mock("@/components/charts/TrendLineChart", () => ({ default: () => null }));
+
 const nav = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/control",

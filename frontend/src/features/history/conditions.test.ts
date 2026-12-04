@@ -27,6 +27,7 @@ describe("이력 조회 조건 (HIS-001)", () => {
       ack: "",
       requesterId: "",
       result: "",
+      inverterId: "",
       page: 1,
       alarmId: "",
     });
@@ -89,6 +90,20 @@ describe("이력 조회 조건 (HIS-001)", () => {
     expect(toHistorySearch({ ...parse(""), page: 2, plantId: "p-a" })).toBe(
       "tab=alarm&from=2026-11-04&to=2026-12-03&plant=p-a&page=2",
     );
+  });
+
+  it("제어 이력의 인버터 조건은 주소의 발전소에 속할 때만", () => {
+    expect(parse("tab=control&plant=p-a&inverter=p-a-inv3").inverterId).toBe(
+      "p-a-inv3",
+    );
+    expect(parse("tab=control&plant=p-a&inverter=p-b-inv3").inverterId).toBe(
+      "",
+    );
+    expect(parse("tab=control&inverter=p-a-inv3").inverterId).toBe("");
+    expect(parse("tab=alarm&plant=p-a&inverter=p-a-inv3").inverterId).toBe("");
+    expect(
+      toHistorySearch(parse("tab=control&plant=p-a&inverter=p-a-inv3")),
+    ).toContain("inverter=p-a-inv3");
   });
 
   it("탭을 바꾸면 기간과 발전소만 남긴다", () => {
