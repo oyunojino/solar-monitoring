@@ -106,3 +106,20 @@ export function formatClock(
   if (Number.isNaN(date.getTime())) return OLD_TEXT;
   return (seconds ? clockWithSeconds : clock).format(date);
 }
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** 수신 시각: 오늘이면 "HH:MM:SS", 아니면 "MM.DD HH:MM:SS". 없으면 "--" */
+export function formatReceivedAt(value: string | null, now: Date): string {
+  if (!value) return OLD_TEXT;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return OLD_TEXT;
+  const time = formatClock(d, { seconds: true });
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  return sameDay
+    ? time
+    : `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${time}`;
+}

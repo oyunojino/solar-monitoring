@@ -3,6 +3,7 @@ import {
   formatClock,
   formatCurrent,
   formatIvCurrent,
+  formatReceivedAt,
   formatKw,
   formatKwh,
   formatPercent,
@@ -71,5 +72,18 @@ describe("시각", () => {
 
   it("잘못된 값이면 --", () => {
     expect(formatClock("not-a-date")).toBe("--");
+  });
+});
+
+describe("수신 시각", () => {
+  const now = new Date(2026, 11, 3, 12, 0, 0);
+  it("오늘은 시분초, 다른 날은 월.일을 붙인다", () => {
+    expect(
+      formatReceivedAt(new Date(2026, 11, 3, 9, 5, 7).toISOString(), now),
+    ).toBe("09:05:07");
+    expect(
+      formatReceivedAt(new Date(2026, 11, 2, 18, 10, 33).toISOString(), now),
+    ).toBe("12.02 18:10:33");
+    expect(formatReceivedAt(null, now)).toBe("--");
   });
 });

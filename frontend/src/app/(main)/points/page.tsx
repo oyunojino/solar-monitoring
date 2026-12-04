@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/layout";
+import { Suspense } from "react";
+import { Loading } from "@/components/ui";
+import { PointsPage } from "@/features/points";
 
 export const metadata: Metadata = { title: "설비 포인트" };
 
 export default function Page() {
-  return <ComingSoon stage={10} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <PointsPage />
+    </Suspense>
+  );
 }
