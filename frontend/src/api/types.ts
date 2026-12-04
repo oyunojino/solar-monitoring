@@ -11,6 +11,10 @@ import type {
   PointStatus,
 } from "@/domain/equipment/points";
 import type { RtuLogResult } from "@/domain/equipment/rtu";
+import type { DeviceInput, DeviceType } from "@/domain/equipment/devices";
+import type { PlantInput } from "@/domain/plant/profile";
+
+export type { DeviceInput, DeviceType, PlantInput };
 
 export type {
   GridStatus,
@@ -541,6 +545,8 @@ export type MlpeModule = {
   row: number;
   col: number;
   stringNo: number;
+  /** 스트링 안 연결 순서(1부터) */
+  order: number;
 };
 
 export type MlpeLayout = {
@@ -590,4 +596,49 @@ export type MlpeTrend = {
   /** 실시간은 오늘 날짜 */
   key: string;
   points: MlpeTrendPoint[];
+};
+
+/* ---------- 발전소·설비 관리 (PLNT-001 ~ 003, DEV-001 ~ 003) ---------- */
+
+/** 발전소 기본 정보·계약 + 설비 구성 요약 */
+export type PlantProfile = PlantInput & {
+  id: string;
+  businessId: string;
+  equipment: {
+    inverterCount: number;
+    /** 연결 인버터 정격 합계 */
+    inverterKw: number;
+    sensorCount: number;
+    /** MLPE 모듈 수. MLPE가 없으면 null */
+    mlpeModuleCount: number | null;
+  };
+};
+
+export type PlantProfileQuery = {
+  businessId: string;
+  q?: string;
+  province?: string;
+};
+export type PlantProfileList = {
+  items: PlantProfile[];
+  /** 지역 필터 선택지: 볼 수 있는 발전소의 시·도(가나다순) */
+  provinces: string[];
+};
+
+export type Device = {
+  /** "INV-001", "SEN-001" */
+  id: string;
+  type: DeviceType;
+  model: string;
+  /** 인버터 정격(kW). 센서는 null */
+  ratedKw: number | null;
+  plantId: string | null;
+  plantName: string | null;
+};
+
+/** 발전소 설비 탭: 그 발전소에 연결된 설비 + 미연결 설비 */
+export type DeviceQuery = {
+  plantId: string;
+  type?: DeviceType | "";
+  link?: "linked" | "unlinked" | "";
 };

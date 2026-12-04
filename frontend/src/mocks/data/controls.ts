@@ -103,6 +103,10 @@ function generated(now: Date): ControlRecord[] {
 }
 
 let cache: { key: number; records: ControlRecord[] } | null = null;
+/** 발전소가 등록·수정되면 생성 이력을 다시 만든다. */
+export const forgetControlHistory = () => {
+  cache = null;
+};
 
 /* ---------- 화면이 보낸 제어 요청 (CTL-006) ---------- */
 

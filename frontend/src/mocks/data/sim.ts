@@ -123,6 +123,9 @@ export type PlantModel = {
 
 const models = new Map<string, PlantModel>();
 
+/** 발전소 정보(용량, 준공일)가 바뀌면 모델을 다시 만든다. */
+export const forgetPlantModel = (plantId: string) => models.delete(plantId);
+
 export function plantModel(seed: PlantSeed): PlantModel {
   let model = models.get(seed.id);
   if (model) return model;
@@ -211,7 +214,8 @@ export function* daySlots(
     if (slotMs > untilMs || atMs > nowMs) return;
     const sun = SUN[s];
     if (onlyDaylight && sun === 0) continue;
-    const outage = slotMs > times[0].outageAtMs;
+    // 인버터가 없는 발전소(새로 등록, 설비 미연결)는 정전 판정도 없다.
+    const outage = slotMs > (times[0]?.outageAtMs ?? Infinity);
     const outputs = model.inverters.map((inv, i) => {
       if (atMs > times[i].commLostAtMs) return null;
       if (outage || sun === 0) return 0;

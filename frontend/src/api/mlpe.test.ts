@@ -57,6 +57,7 @@ describe("가짜 API: MLPE 발전소·구성", () => {
       row: 1,
       col: 0,
       stringNo: 2,
+      order: 1,
     });
     expect(a.modules[24]).toMatchObject({
       id: "M25",

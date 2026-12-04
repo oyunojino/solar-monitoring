@@ -18,12 +18,12 @@ const layout: MlpeLayout = {
     { id: "z2", name: "B구역", rows: 1, cols: 3 },
   ],
   modules: [
-    { id: "M01", no: 1, zoneId: "z1", row: 0, col: 0, stringNo: 1 },
-    { id: "M02", no: 2, zoneId: "z1", row: 0, col: 1, stringNo: 1 },
-    { id: "M03", no: 3, zoneId: "z1", row: 1, col: 0, stringNo: 2 },
-    { id: "M04", no: 4, zoneId: "z1", row: 1, col: 1, stringNo: 2 },
-    { id: "M05", no: 5, zoneId: "z2", row: 0, col: 0, stringNo: 3 },
-    { id: "M06", no: 6, zoneId: "z2", row: 0, col: 2, stringNo: 3 },
+    { id: "M01", no: 1, zoneId: "z1", row: 0, col: 0, stringNo: 1, order: 1 },
+    { id: "M02", no: 2, zoneId: "z1", row: 0, col: 1, stringNo: 1, order: 2 },
+    { id: "M03", no: 3, zoneId: "z1", row: 1, col: 0, stringNo: 2, order: 1 },
+    { id: "M04", no: 4, zoneId: "z1", row: 1, col: 1, stringNo: 2, order: 2 },
+    { id: "M05", no: 5, zoneId: "z2", row: 0, col: 0, stringNo: 3, order: 1 },
+    { id: "M06", no: 6, zoneId: "z2", row: 0, col: 2, stringNo: 3, order: 2 },
   ],
 };
 const rt: MlpeRealtime = {

@@ -14,6 +14,7 @@ import type {
   MlpeTrendUnit,
   MlpeZone,
 } from "@/api/types";
+import { layoutOf, type MlpeDraft } from "@/domain/mlpe/edit";
 import {
   integrateEnergyKwh,
   meterDeltaKwh,
@@ -90,11 +91,11 @@ type Built = {
   peakHash: number[];
 };
 const built = new Map<string, Built>();
+/** 관리자가 편집해 저장한 구성(EDIT-002). 새로고침하면 처음 구성으로 돌아간다. */
+const saved = new Map<string, MlpeLayout>();
 
-function build(spec: MlpeSpec): Built {
-  const cached = built.get(spec.plantId);
-  if (cached) return cached;
-  const seed = PLANTS.find((p) => p.id === spec.plantId)!;
+/** 처음 구성: 구역마다 행 우선으로 모듈을 놓고 정해진 개수씩 스트링으로 묶는다. */
+function specLayout(spec: MlpeSpec): MlpeLayout {
   const zones: MlpeZone[] = [];
   const modules: MlpeModule[] = [];
   let no = 0;
@@ -119,44 +120,83 @@ function build(spec: MlpeSpec): Built {
           row: r,
           col: c,
           stringNo,
+          order: inString,
         });
       }
     }
   });
+  return {
+    plantId: spec.plantId,
+    ratedW: MODULE_RATED_W,
+    stringCount: stringNo,
+    zones,
+    modules,
+  };
+}
+
+/** 저장된 구성(편집 결과) 또는 처음 구성. 모듈이 없을 수도 있다. */
+export function mlpeLayoutOf(plantId: string): MlpeLayout | null {
+  const spec = SPECS.find((s) => s.plantId === plantId);
+  return saved.get(plantId) ?? (spec ? specLayout(spec) : null);
+}
+
+function build(plantId: string): Built | null {
+  const cached = built.get(plantId);
+  if (cached) return cached;
+  const seed = PLANTS.find((p) => p.id === plantId);
+  const layout = mlpeLayoutOf(plantId);
+  if (!seed || !layout?.modules.length) return null;
+  const shaded = SPECS.find((s) => s.plantId === plantId)?.shaded ?? [];
+  const { modules } = layout;
   // W per (W/m²): 정격 × 효율 × 개체 차이(±4%) × 그늘
   const factors = modules.map((m) => {
-    const spread =
-      1 + (mix(hashOf(`${spec.plantId}-${m.id}`), 1, 3) - 0.5) * 0.08;
+    const spread = 1 + (mix(hashOf(`${plantId}-${m.id}`), 1, 3) - 0.5) * 0.08;
     return (
       (MODULE_RATED_W / 1000) *
       EFFICIENCY *
       spread *
-      (spec.shaded.includes(m.no) ? SHADE : 1)
+      (shaded.includes(m.no) ? SHADE : 1)
     );
   });
   const result: Built = {
-    meterHash: modules.map((m) => hashOf(`${spec.plantId}-${m.id}-m`)),
-    peakHash: modules.map((m) => hashOf(`${spec.plantId}-${m.id}-p`)),
+    meterHash: modules.map((m) => hashOf(`${plantId}-${m.id}-m`)),
+    peakHash: modules.map((m) => hashOf(`${plantId}-${m.id}-p`)),
     seed,
-    layout: {
-      plantId: spec.plantId,
-      ratedW: MODULE_RATED_W,
-      stringCount: stringNo,
-      zones,
-      modules,
-    },
+    layout,
     factors,
   };
-  built.set(spec.plantId, result);
+  built.set(plantId, result);
   return result;
 }
 
-export const isMlpePlant = (plantId: string) =>
-  SPECS.some((s) => s.plantId === plantId);
-export const mlpeOf = (plantId: string) => {
-  const spec = SPECS.find((s) => s.plantId === plantId);
-  return spec ? build(spec) : null;
-};
+/** 모듈이 하나 이상 연결된 MLPE 발전소 */
+export const isMlpePlant = (plantId: string) => build(plantId) !== null;
+export const mlpeOf = (plantId: string) => build(plantId);
+
+/** 발전소 정보나 구성이 바뀌면 계산을 다시 한다. */
+export function forgetMlpe(plantId: string) {
+  built.delete(plantId);
+  for (const key of dayCache.keys())
+    if (key.startsWith(`${plantId}|`)) dayCache.delete(key);
+}
+
+/** 편집한 구성을 저장한다(EDIT-002). 검사는 호출하는 쪽에서 한다. */
+export function saveMlpeLayout(plantId: string, draft: MlpeDraft): MlpeLayout {
+  const layout: MlpeLayout = {
+    plantId,
+    ratedW: MODULE_RATED_W,
+    ...layoutOf(draft),
+  };
+  saved.set(plantId, layout);
+  forgetMlpe(plantId);
+  return layout;
+}
+
+export function resetMlpe() {
+  saved.clear();
+  built.clear();
+  dayCache.clear();
+}
 
 export function mlpePlant(plantId: string): MlpePlant | null {
   const b = mlpeOf(plantId);
@@ -230,7 +270,7 @@ const dayCache = new Map<string, Acc[]>();
 function dayAcc(b: Built, day: Date, now: Date): Acc[] {
   const dayStart = startOfDay(day);
   const done = dayStart.getTime() + 86_400_000 + 60_000 <= now.getTime();
-  const key = `${b.seed.id}-${dayStart.getTime()}`;
+  const key = `${b.seed.id}|${dayStart.getTime()}`;
   if (done && dayCache.has(key)) return dayCache.get(key)!;
   const slots = slotsOf(b.seed, dayStart, now.getTime(), now.getTime());
   const acc = b.layout.modules.map((_, k) => accumulate(b, k, slots, 0));

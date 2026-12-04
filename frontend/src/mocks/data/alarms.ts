@@ -264,6 +264,10 @@ function historyAlarms(now: Date): Draft[] {
 
 // 지난 알람은 날짜가 바뀔 때만 다시 만든다.
 let historyCache: { key: number; drafts: Draft[] } | null = null;
+/** 발전소가 등록·수정되면 지난 알람을 다시 만든다. */
+export const forgetAlarmHistory = () => {
+  historyCache = null;
+};
 function cachedHistory(now: Date): Draft[] {
   const key = dayIndex(now);
   if (historyCache?.key !== key)
