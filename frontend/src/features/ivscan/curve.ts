@@ -65,3 +65,17 @@ export function axisMax(curves: readonly StringInfo[]): {
     i: Math.max(1, Math.ceil(i)),
   };
 }
+
+/** 전압 v에서의 전류(이웃한 두 포인트 사이 직선 보간). 곡선 범위 밖이면 null */
+export function currentAt(
+  points: readonly IvPoint[],
+  v: number,
+): number | null {
+  for (let k = 1; k < points.length; k++) {
+    const a = points[k - 1];
+    const b = points[k];
+    if (v >= a.v && v <= b.v)
+      return b.v === a.v ? a.i : a.i + ((b.i - a.i) * (v - a.v)) / (b.v - a.v);
+  }
+  return null;
+}

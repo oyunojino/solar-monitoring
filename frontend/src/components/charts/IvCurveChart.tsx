@@ -14,8 +14,8 @@ export type IvCurve = {
 type IvCurveChartProps = {
   curves: readonly IvCurve[];
   max: { v: number; i: number };
-  /** 툴팁 값: "412 V · 10 A" */
-  format: (v: number, i: number) => string;
+  /** 툴팁: 가리킨 전압에서 곡선마다 읽은 값(글자만). 첫 줄은 전압 */
+  tooltip: (v: number) => string[];
 };
 
 function tokens(names: readonly string[]) {
@@ -31,7 +31,7 @@ function tokens(names: readonly string[]) {
   };
 }
 
-function chartOption({ curves, max, format }: IvCurveChartProps) {
+function chartOption({ curves, max, tooltip }: IvCurveChartProps) {
   const c = tokens(curves.map((x) => x.color));
   const axis = (name: string, maxValue: number) => ({
     type: "value",
@@ -52,12 +52,18 @@ function chartOption({ curves, max, format }: IvCurveChartProps) {
     xAxis: { ...axis("V", max.v), nameLocation: "end" },
     yAxis: axis("A", max.i),
     tooltip: {
-      trigger: "item",
+      trigger: "axis",
+      axisPointer: { type: "line", lineStyle: { color: c.mu, width: 1 } },
       backgroundColor: c.sf2,
       borderColor: c.ln,
       textStyle: { color: c.tx, fontSize: 12 },
-      formatter: (p: { seriesName: string; value: [number, number] }) =>
-        `${p.seriesName} · ${format(p.value[0], p.value[1])}`,
+      confine: true,
+      formatter: (params: { axisValue: number }[]) =>
+        tooltip(params[0]?.axisValue ?? 0)
+          .map((line) =>
+            line.replace(/[&<>]/g, (ch) => `&#${ch.charCodeAt(0)};`),
+          )
+          .join("<br/>"),
     },
     series: curves.map((x, k) => ({
       type: "line",
@@ -71,8 +77,8 @@ function chartOption({ curves, max, format }: IvCurveChartProps) {
       itemStyle: { color: c.series[k], borderColor: c.sf, borderWidth: 2 },
       symbol: "circle",
       symbolSize: 8,
-      showSymbol: true,
-      emphasis: { scale: 1.4 },
+      showSymbol: false,
+      emphasis: { scale: false },
     })),
   };
 }
@@ -117,12 +123,12 @@ export default function IvCurveChart(props: IvCurveChartProps) {
     };
   }, []);
 
-  const { curves, max, format } = props;
+  const { curves, max, tooltip } = props;
   useEffect(() => {
-    chartRef.current?.setOption(chartOption({ curves, max, format }), {
+    chartRef.current?.setOption(chartOption({ curves, max, tooltip }), {
       notMerge: true,
     });
-  }, [curves, max, format, theme]);
+  }, [curves, max, tooltip, theme]);
 
   return (
     <div ref={ref} aria-hidden="true" className="h-[260px] max-sm:h-[220px]" />

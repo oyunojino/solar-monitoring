@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { StringInfo } from "@/api/types";
 import {
   axisMax,
+  currentAt,
   curveSummary,
   defaultPicks,
   MAX_CURVES,
@@ -62,5 +63,15 @@ describe("IV 곡선 요약·축", () => {
   it("전압 50 V, 전류 1 A 단위로 올림", () => {
     expect(axisMax([str(1), str(2, 8.1, 818.6)])).toEqual({ v: 850, i: 11 });
     expect(axisMax([])).toEqual({ v: 50, i: 1 });
+  });
+});
+
+describe("툴팁 전류 보간", () => {
+  it("두 포인트 사이는 직선, 범위 밖은 null", () => {
+    const pts = str(1, 10, 800).points;
+    expect(currentAt(pts, 0)).toBe(10);
+    expect(currentAt(pts, 200)).toBeCloseTo(9.95);
+    expect(currentAt(pts, 800)).toBe(0);
+    expect(currentAt(pts, 801)).toBeNull();
   });
 });

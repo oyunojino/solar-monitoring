@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { InverterStrings, StringInfo } from "@/api/types";
 import { cn, DataTable, EmptyState } from "@/components/ui";
 import { formatCurrent, formatVoltage } from "@/lib/format";
 import {
   axisMax,
+  currentAt,
   CURVE_SLOTS,
   type CurvePick,
   curveSummary,
@@ -19,9 +20,6 @@ const IvCurveChart = dynamic(() => import("@/components/charts/IvCurveChart"), {
   ssr: false,
   loading: () => <div className="h-[260px] max-sm:h-[220px]" />,
 });
-
-const formatPoint = (v: number, i: number) =>
-  `${formatVoltage(v)} V · ${formatCurrent(i)} A`;
 
 /** 범례 선 견본: 곡선과 같은 색·선 모양 */
 function LineSample({ slot }: { slot: number }) {
@@ -72,6 +70,16 @@ export function IvPoints({ data }: { data: InverterStrings }) {
     [chosen],
   );
   const max = useMemo(() => axisMax(chosen.map((c) => c.info)), [chosen]);
+  const tooltip = useCallback(
+    (v: number) => [
+      `${formatVoltage(v)} V`,
+      ...chosen.map(({ info }) => {
+        const i = currentAt(info.points, v);
+        return `${info.name} · ${i === null ? "값 없음" : `${formatCurrent(i)} A`}`;
+      }),
+    ],
+    [chosen],
+  );
   const full = picks.length >= MAX_CURVES;
   const rows = chosen[0]?.info.points.map((_, k) => k) ?? [];
 
@@ -110,9 +118,9 @@ export function IvPoints({ data }: { data: InverterStrings }) {
           <div
             role="img"
             aria-label={curveSummary(chosen.map((c) => c.info))}
-            className="rounded-sm bg-sf2"
+            className="overflow-hidden rounded-sm bg-sf2"
           >
-            <IvCurveChart curves={curves} max={max} format={formatPoint} />
+            <IvCurveChart curves={curves} max={max} tooltip={tooltip} />
           </div>
           <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
             <ul aria-label="범례" className="contents">
