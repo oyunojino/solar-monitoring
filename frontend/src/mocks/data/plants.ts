@@ -1,6 +1,9 @@
 import type {
   Alarm,
+  InverterControlStatus,
   InverterRealtime,
+  OperationPoint,
+  PlantControl,
   PlantRealtime,
   PlantSnapshot,
   VoltageType,
@@ -20,6 +23,7 @@ import {
   type PhaseValues,
 } from "@/domain/monitoring/rules";
 import { utilizationPercent } from "@/features/dashboard/rules";
+import { controlEffects, reactiveAt } from "./controlEffects";
 import {
   INTERVAL_MIN,
   RECEIVE_DELAY_SEC,
@@ -443,4 +447,68 @@ export function simulatePlant(
   };
 
   return { realtime, snapshot };
+}
+
+/* ---------- 발전소 제어 (CTL-003 ~ 007) ---------- */
+
+const TREND_MS = 60 * 60_000;
+
+/**
+ * 제어 화면 데이터: 인버터별 유효·무효전력, 역률, 최근 1시간 추이.
+ * 처리 중인 요청(pending)은 db가 채운다.
+ */
+export function plantControl(
+  seed: PlantSeed,
+  alarms: readonly Alarm[],
+  now: Date,
+): PlantControl {
+  const { realtime } = simulatePlant(seed, alarms, now, {
+    withCumulative: false,
+  });
+  const sims = simulateInverters(seed, now, false);
+  const effects = controlEffects();
+  const model = plantModel(seed);
+  const inverters: InverterControlStatus[] = realtime.inverters.map(
+    (inv, i) => {
+      const live = inv.commStatus === "normal" && inv.outputKw !== null;
+      const own = effects.get(inv.id);
+      const slotMs = (r: Reading) => r.at.getTime() - RECEIVE_DELAY_SEC * 1000;
+      // 최근 1시간: 마지막 수신부터 60분 전까지(5분 13점)
+      const latestMs = sims[i].readings.at(-1)?.at.getTime() ?? 0;
+      const trend: OperationPoint[] = live
+        ? sims[i].readings
+            .filter((r) => r.at.getTime() >= latestMs - TREND_MS)
+            .map((r) => {
+              const q = reactiveAt(own, slotMs(r), r.outputKw);
+              return {
+                at: r.at.toISOString(),
+                activeKw: r.outputKw,
+                reactiveKvar: q.kvar,
+                powerFactor: q.powerFactor,
+              };
+            })
+        : [];
+      const latest = sims[i].readings.at(-1);
+      const q =
+        live && latest ? reactiveAt(own, slotMs(latest), inv.outputKw!) : null;
+      return {
+        id: inv.id,
+        name: inv.name,
+        commStatus: inv.commStatus,
+        ratedKw: model.inverters[i].capacityKw,
+        activeKw: live ? inv.outputKw : null,
+        reactiveKvar: q ? q.kvar : null,
+        powerFactor: q ? q.powerFactor : null,
+        lastReceivedAt: inv.lastReceivedAt,
+        pending: null,
+        trend,
+      };
+    },
+  );
+  return {
+    plant: realtime.plant,
+    weather: realtime.weather,
+    updatedAt: realtime.updatedAt,
+    inverters,
+  };
 }

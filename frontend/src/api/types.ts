@@ -338,3 +338,67 @@ export type PlantHistory = {
   series: HistoryBucket[];
   inverters: InverterHistory[];
 };
+
+/* ---------- 발전소 제어 (CTL-003 ~ 007) ---------- */
+
+/** 제어 요청 진행: 요청 → 전송 → 성공/실패/시간초과 */
+export type ControlRequestStatus =
+  | "requested"
+  | "sending"
+  | Extract<ControlResult, "success" | "failure" | "timeout">;
+
+export type ControlRequest = {
+  id: string;
+  plantId: string;
+  inverterId: string;
+  inverterName: string;
+  item: Extract<
+    ControlItem,
+    "active_power" | "reactive_power" | "power_factor"
+  >;
+  setting: Exclude<ControlSetting, null>;
+  requestedAt: string;
+  status: ControlRequestStatus;
+  /** 결과가 나온 시각. 처리 중이면 null */
+  finishedAt: string | null;
+};
+
+/** 운전 추이 한 점(5분) */
+export type OperationPoint = {
+  at: string;
+  activeKw: number;
+  reactiveKvar: number;
+  /** 유효전력이 0이면 null */
+  powerFactor: number | null;
+};
+
+export type InverterControlStatus = {
+  id: string;
+  name: string;
+  commStatus: CommStatus;
+  ratedKw: number;
+  /** 통신 비정상이면 아래 계측값은 null */
+  activeKw: number | null;
+  reactiveKvar: number | null;
+  powerFactor: number | null;
+  lastReceivedAt: string | null;
+  /** 처리 중인 제어 요청 */
+  pending: ControlRequest | null;
+  /** 최근 1시간 운전 추이 (CTL-007). 통신 비정상이면 빈 배열 */
+  trend: OperationPoint[];
+};
+
+/** 발전소 제어 화면 데이터 */
+export type PlantControl = {
+  plant: PlantRealtime["plant"];
+  weather: Weather | null;
+  updatedAt: string | null;
+  inverters: InverterControlStatus[];
+};
+
+/** 제어 요청 본문 */
+export type ControlRequestBody = {
+  inverterId: string;
+  item: ControlRequest["item"];
+  setting: ControlRequest["setting"];
+};

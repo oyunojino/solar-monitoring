@@ -43,6 +43,16 @@ export const plantHandlers = [
   ),
 
   http.get(
+    "*/api/plants/:plantId/control",
+    withAuth(({ request }, me) => {
+      const result = db.plantControl(me, plantIdOf(request));
+      if (result === "forbidden") return forbidden();
+      if (result === "not_found") return notFound();
+      return Response.json(result);
+    }),
+  ),
+
+  http.get(
     "*/api/plants/:plantId/history",
     withAuth(({ request }, me) => {
       const params = new URL(request.url).searchParams;

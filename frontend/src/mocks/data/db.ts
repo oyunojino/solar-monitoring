@@ -2,7 +2,10 @@ import type {
   AlarmListQuery,
   ControlListQuery,
   ControlRecord,
+  ControlRequest,
+  ControlRequestBody,
   Page,
+  PlantControl,
   Alarm,
   Business,
   Me,
@@ -26,8 +29,15 @@ import { type HistoryResult, plantHistory } from "./history";
 import { readStore, writeStore } from "./storage";
 import { type DateRange, parseDateRange } from "@/domain/monitoring/period";
 import { buildAlarms, saveAck } from "./alarms";
-import { buildControls, REQUESTERS } from "./controls";
-import { PLANTS, simulatePlant } from "./plants";
+import {
+  buildControls,
+  controlRequest,
+  createControlRequest,
+  pendingRequest,
+  REQUESTERS,
+} from "./controls";
+import { PLANTS, plantControl, simulatePlant } from "./plants";
+import { type ControlInput, validateControl } from "@/domain/control/rules";
 
 type Account = Me & {
   loginId: string;
@@ -346,6 +356,82 @@ export const db = {
     return paginate(items, query.page);
   },
 
+  /** 발전소 제어 화면 (CTL-003 ~ 007). 관리자·운영자만 */
+  plantControl(
+    me: Me,
+    plantId: string,
+    now = new Date(),
+  ): PlantControl | "forbidden" | "not_found" {
+    const seed = PLANTS.find((p) => p.id === plantId);
+    if (!seed) return "not_found";
+    if (
+      me.role === "customer" ||
+      !this.visiblePlantIds(me, seed.businessId)?.has(plantId)
+    )
+      return "forbidden";
+    const control = plantControl(seed, buildAlarms(now), now);
+    return {
+      ...control,
+      inverters: control.inverters.map((inv) => ({
+        ...inv,
+        pending: pendingRequest(inv.id, now),
+      })),
+    };
+  },
+
+  /**
+   * 인버터 제어 요청 (CTL-006).
+   * 통신 비정상이면 "old", 처리 중 요청이 있으면 "pending", 설정이 범위 밖이면 "invalid"
+   */
+  requestControl(
+    me: Me,
+    body: ControlRequestBody,
+    now = new Date(),
+  ):
+    ControlRequest | "forbidden" | "not_found" | "old" | "pending" | "invalid" {
+    const seed = PLANTS.find((p) => body.inverterId?.startsWith(`${p.id}-inv`));
+    if (!seed) return "not_found";
+    if (
+      me.role === "customer" ||
+      !this.visiblePlantIds(me, seed.businessId)?.has(seed.id)
+    )
+      return "forbidden";
+    const inverter = plantControl(seed, buildAlarms(now), now).inverters.find(
+      (i) => i.id === body.inverterId,
+    );
+    if (!inverter) return "not_found";
+    if (inverter.commStatus !== "normal") return "old";
+    if (pendingRequest(inverter.id, now)) return "pending";
+    const input = toControlInput(body);
+    if (!input || !validateControl(input, inverter.activeKw).ok)
+      return "invalid";
+    return createControlRequest(
+      {
+        plantId: seed.id,
+        plantName: seed.name,
+        inverterId: inverter.id,
+        inverterName: inverter.name,
+        item: body.item,
+        setting: body.setting,
+        requester: { id: me.id, name: me.name },
+      },
+      now,
+    );
+  },
+
+  /** 제어 요청 진행 상태. 요청한 사람만 */
+  controlRequest(
+    me: Me,
+    id: string,
+    now = new Date(),
+  ): ControlRequest | "not_found" {
+    const r = controlRequest(id, now);
+    if (!r || r.requesterId !== me.id) return "not_found";
+    const request: ControlRequest & { requesterId?: string } = { ...r };
+    delete request.requesterId;
+    return request;
+  },
+
   /** 제어 요청자 목록(조회 조건용) */
   controlRequesters(me: Me): { id: string; name: string }[] | "forbidden" {
     return me.role === "customer" ? "forbidden" : REQUESTERS;
@@ -379,3 +465,22 @@ export const db = {
     };
   },
 };
+
+/** 요청 본문을 화면 입력과 같은 형태로 바꿔 같은 규칙으로 검사한다. */
+function toControlInput({
+  item,
+  setting,
+}: ControlRequestBody): ControlInput | null {
+  if (!setting) return null;
+  if (item === "active_power") {
+    if (setting.kind === "mppt") return { item, mode: "mppt" };
+    if (setting.kind === "percent")
+      return { item, mode: "value", percent: String(setting.value) };
+  }
+  if (item === "reactive_power" && setting.kind === "kvar")
+    return { item, kvar: String(setting.value) };
+  if (item === "power_factor" && setting.kind === "power_factor") {
+    return { item, direction: setting.mode, value: String(setting.value) };
+  }
+  return null;
+}

@@ -7,6 +7,7 @@ import {
   addAvailabilitySlot,
   type AvailabilityCount,
 } from "@/domain/monitoring/period";
+import { controlEffects, outputLimitAt } from "./controlEffects";
 import type { PlantSeed } from "./plants";
 
 export const INTERVAL_MIN = 5;
@@ -201,6 +202,8 @@ export function* daySlots(
   const idx = dayIndex(dayStart);
   const times = model.inverters.map((inv) => conditionTimes(model, inv, nowMs));
   const { performance } = model.seed;
+  const effects = controlEffects();
+  const invEffects = model.inverters.map((inv) => effects.get(inv.id));
 
   for (let s = 1; s <= SLOTS_PER_DAY; s++) {
     const slotMs = dayStartMs + s * INTERVAL_MS;
@@ -213,9 +216,17 @@ export function* daySlots(
       if (atMs > times[i].commLostAtMs) return null;
       if (outage || sun === 0) return 0;
       if (mix(inv.hash, idx, s) < inv.tripRate) return 0;
-      return (
-        inv.capacityKw * performance * inv.derate * factor * sun * inv.wiggle[s]
-      );
+      const raw =
+        inv.capacityKw *
+        performance *
+        inv.derate *
+        factor *
+        sun *
+        inv.wiggle[s];
+      // 유효전력 제한(제어)은 출력 상한이다.
+      return invEffects[i]
+        ? Math.min(raw, inv.capacityKw * outputLimitAt(invEffects[i], slotMs))
+        : raw;
     });
     yield {
       slotMs,
