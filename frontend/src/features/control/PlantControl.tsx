@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, Loading, Panel } from "@/components/ui";
 import { PlantBar } from "@/features/realtime/PlantBar";
 import { useSelectedPlant } from "@/features/realtime/useSelectedPlant";
 import { InverterCommList } from "./InverterCommList";
+import { InverterControl } from "./InverterControl";
 import { OperationStatus } from "./OperationStatus";
 import { CONTROL_REFRESH_MS, usePlantControl } from "./queries";
 import { useSelectedInverter } from "./useSelectedInverter";
@@ -62,6 +63,7 @@ export function PlantControl() {
           />
           <div className="flex min-w-0 flex-col gap-4">
             <OperationStatus inverter={inverter} />
+            <InverterControl key={inverter.id} inverter={inverter} />
           </div>
         </div>
       )}

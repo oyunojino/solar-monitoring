@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "./cn";
 
 type Variant = "default" | "primary";
@@ -13,7 +13,7 @@ export const buttonClass = (variant: Variant = "default") =>
       : "border-ln bg-sf2 text-tx enabled:hover:border-ac",
   );
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ComponentProps<"button"> & {
   variant?: Variant;
 };
 
