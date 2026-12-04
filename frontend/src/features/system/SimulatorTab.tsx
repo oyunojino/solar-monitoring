@@ -49,7 +49,7 @@ function NoticeLine({ notice }: { notice: Notice | null }) {
   return (
     <p
       role={notice?.ok === false ? "alert" : "status"}
-      className={cn("min-h-5 text-sm", notice?.ok ? "text-ok" : "text-cr")}
+      className={cn("mt-2 min-h-5 text-sm", notice?.ok ? "text-ok" : "text-cr")}
     >
       {notice && `${notice.ok ? "✓" : "!"} ${notice.message}`}
     </p>
