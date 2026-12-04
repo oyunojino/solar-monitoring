@@ -54,7 +54,8 @@ function chartOption(
     },
     yAxis: {
       type: "value",
-      scale: !range,
+      // 막대는 0부터 그린다.
+      scale: !range && kind !== "bar",
       min: range?.[0],
       max: range?.[1],
       splitNumber: 2,

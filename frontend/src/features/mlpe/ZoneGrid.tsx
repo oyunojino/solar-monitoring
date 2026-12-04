@@ -77,7 +77,10 @@ export function ZoneGrid({
                     <span
                       key={`${r}-${c}`}
                       aria-hidden="true"
-                      className="rounded-md border border-dashed border-ln/60"
+                      className={cn(
+                        "rounded-md border border-dashed border-ln/60",
+                        bars ? "min-h-[68px]" : "min-h-[30px]",
+                      )}
                     />
                   ),
                 ),
