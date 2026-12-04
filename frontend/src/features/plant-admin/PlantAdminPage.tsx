@@ -65,71 +65,74 @@ export function PlantAdminPage() {
     .map((i) => i.name);
 
   return (
-    <div className="max-xl:grid-cols-1 grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-4">
-      <PlantList
-        key={`${p.q}|${p.province}`}
-        items={list.data.items}
-        provinces={list.data.provinces}
-        q={p.q}
-        province={p.province}
-        selectedId={creating ? "" : p.plantId}
-        isAdmin={isAdmin}
-        onSearch={(q, province) => go({ ...p, q, province, plantId: "" })}
-        onSelect={(plantId) => go({ ...p, plantId })}
-        onCreate={() => setCreating(true)}
-      />
-      {creating ? (
-        <Panel title="발전소 등록">
-          <PlantForm
-            label="발전소 등록"
-            initial={EMPTY_PLANT_DRAFT}
-            takenNames={list.data.items.map((i) => i.name)}
-            submitLabel="등록"
-            doneMessage="등록했습니다."
-            onCancel={() => setCreating(false)}
-            onSubmit={async (input) => {
-              const created = await createPlant(businessId!, input);
-              await invalidate();
-              go({ q: "", province: "", plantId: created.id, tab: "info" });
-            }}
-          />
-        </Panel>
-      ) : !p.plantId ? (
-        <Panel>
-          <EmptyState>발전소를 선택하세요.</EmptyState>
-        </Panel>
-      ) : (
-        <Panel
-          aria-label={plant.data ? `${plant.data.name} 관리` : "발전소 관리"}
-          className="pt-2"
-        >
-          <Tabs<AdminTab>
-            label="발전소 관리 항목"
-            items={tabsFor(isAdmin).map((key) => ({
-              key,
-              label: ADMIN_TAB_LABEL[key],
-            }))}
-            value={p.tab}
-            onChange={(tab) => go({ ...p, tab })}
+    // 본문 폭이 넓을 때(1024px 이상)만 목록과 상세를 나란히 둔다.
+    <div className="@container">
+      <div className="grid items-start gap-4 @5xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <PlantList
+          key={`${p.q}|${p.province}`}
+          items={list.data.items}
+          provinces={list.data.provinces}
+          q={p.q}
+          province={p.province}
+          selectedId={creating ? "" : p.plantId}
+          isAdmin={isAdmin}
+          onSearch={(q, province) => go({ ...p, q, province, plantId: "" })}
+          onSelect={(plantId) => go({ ...p, plantId })}
+          onCreate={() => setCreating(true)}
+        />
+        {creating ? (
+          <Panel title="발전소 등록">
+            <PlantForm
+              label="발전소 등록"
+              initial={EMPTY_PLANT_DRAFT}
+              takenNames={list.data.items.map((i) => i.name)}
+              submitLabel="등록"
+              doneMessage="등록했습니다."
+              onCancel={() => setCreating(false)}
+              onSubmit={async (input) => {
+                const created = await createPlant(businessId!, input);
+                await invalidate();
+                go({ q: "", province: "", plantId: created.id, tab: "info" });
+              }}
+            />
+          </Panel>
+        ) : !p.plantId ? (
+          <Panel>
+            <EmptyState>발전소를 선택하세요.</EmptyState>
+          </Panel>
+        ) : (
+          <Panel
+            aria-label={plant.data ? `${plant.data.name} 관리` : "발전소 관리"}
+            className="pt-2"
           >
-            {plant.isPending ? (
-              <Loading />
-            ) : plant.isError ? (
-              <ErrorState onRetry={() => plant.refetch()} />
-            ) : p.tab === "mlpe" ? (
-              <MlpeConfigTab key={plant.data.id} plant={plant.data} />
-            ) : p.tab === "devices" ? (
-              <DeviceTab key={plant.data.id} plant={plant.data} />
-            ) : (
-              <PlantInfo
-                plant={plant.data}
-                isAdmin={isAdmin}
-                takenNames={others}
-              />
-            )}
-          </Tabs>
-        </Panel>
-      )}
+            <Tabs<AdminTab>
+              label="발전소 관리 항목"
+              items={tabsFor(isAdmin).map((key) => ({
+                key,
+                label: ADMIN_TAB_LABEL[key],
+              }))}
+              value={p.tab}
+              onChange={(tab) => go({ ...p, tab })}
+            >
+              {plant.isPending ? (
+                <Loading />
+              ) : plant.isError ? (
+                <ErrorState onRetry={() => plant.refetch()} />
+              ) : p.tab === "mlpe" ? (
+                <MlpeConfigTab key={plant.data.id} plant={plant.data} />
+              ) : p.tab === "devices" ? (
+                <DeviceTab key={plant.data.id} plant={plant.data} />
+              ) : (
+                <PlantInfo
+                  plant={plant.data}
+                  isAdmin={isAdmin}
+                  takenNames={others}
+                />
+              )}
+            </Tabs>
+          </Panel>
+        )}
+      </div>
     </div>
   );
 }
