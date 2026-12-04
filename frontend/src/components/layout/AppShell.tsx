@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NotificationLink } from "@/features/alarm";
+import { AlarmLive, NotificationLink } from "@/features/alarm";
 import { RouteGuard } from "@/features/auth";
 import { BusinessSelect } from "@/features/business";
 import { AppHeader } from "./AppHeader";
@@ -14,6 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         본문 바로가기
       </a>
+      <AlarmLive />
       <SideNav />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader

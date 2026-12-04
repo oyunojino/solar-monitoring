@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { acknowledgeAlarm } from "@/api/alarms";
+import { invalidateAlarms } from "@/features/alarm/invalidate";
 import { ApiError } from "@/api/client";
 import type { Alarm } from "@/api/types";
 import { Button, Panel, StatusBadge, Textarea } from "@/components/ui";
@@ -15,14 +16,6 @@ import { alarmTarget, formatEventTime } from "./labels";
 
 /** 조치 내용 최대 글자 수 (ALM-002) */
 export const MEMO_MAX = 500;
-
-/** 알람 관련 조회(미확인 건수, 최근 알람, 대시보드, 이력)를 모두 다시 받는다. */
-export const invalidateAlarms = (client: ReturnType<typeof useQueryClient>) =>
-  client.invalidateQueries({
-    predicate: (q) =>
-      q.queryKey[0] === "business" &&
-      (q.queryKey[2] === "alarms" || q.queryKey[2] === "dashboard"),
-  });
 
 type AckPanelProps = {
   /** 주소에서 고른 알람 id. 없으면 빈 문자열 */
