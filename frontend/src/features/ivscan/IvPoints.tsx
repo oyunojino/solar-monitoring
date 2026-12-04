@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
 import type { InverterStrings, StringInfo } from "@/api/types";
 import { cn, DataTable, EmptyState } from "@/components/ui";
-import { formatCurrent, formatVoltage } from "@/lib/format";
+import { formatIvCurrent, formatVoltage } from "@/lib/format";
 import {
   axisMax,
   currentAt,
@@ -75,7 +75,7 @@ export function IvPoints({ data }: { data: InverterStrings }) {
       `${formatVoltage(v)} V`,
       ...chosen.map(({ info }) => {
         const i = currentAt(info.points, v);
-        return `${info.name} · ${i === null ? "값 없음" : `${formatCurrent(i)} A`}`;
+        return `${info.name} · ${i === null ? "값 없음" : `${formatIvCurrent(i)} A`}`;
       }),
     ],
     [chosen],
@@ -160,7 +160,7 @@ export function IvPoints({ data }: { data: InverterStrings }) {
                   {
                     key: `${info.no}-i`,
                     header: `${info.name} 전류(A)`,
-                    cell: (k: number) => formatCurrent(info.points[k]?.i),
+                    cell: (k: number) => formatIvCurrent(info.points[k]?.i),
                   },
                 ]),
               ]}

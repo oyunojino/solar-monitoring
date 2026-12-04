@@ -61,6 +61,12 @@ export const formatCurrent = (
   options?: FormatOptions,
 ) => formatNumber(value, 0, options);
 
+/** IV 스캔 포인트 전류 A: 소수 둘째 자리 (IVS-008) */
+export const formatIvCurrent = (
+  value: number | null | undefined,
+  options?: FormatOptions,
+) => formatNumber(value, 2, options);
+
 /** 무효전력 kvar: 소수 첫째 자리 */
 export const formatKvar = (
   value: number | null | undefined,

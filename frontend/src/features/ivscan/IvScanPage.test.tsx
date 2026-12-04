@@ -206,7 +206,7 @@ describe("IV SCAN POINTS·스트링 정보 (IVS-007, 008)", () => {
       "스트링 1 (실선)스트링 2 (긴 점선)스트링 3 (짧은 점선)",
     );
     expect(within(tabs).getByRole("img")).toHaveAccessibleName(
-      /^전압-전류 곡선, 스트링 1\(S-013\) 단락전류 \d+ A, 개방전압 8\d\d V; 스트링 2\(S-014\)/,
+      /^전압-전류 곡선, 스트링 1\(S-013\) 단락전류 \d+\.\d\d A, 개방전압 8\d\d V; 스트링 2\(S-014\)/,
     );
 
     const group = within(tabs).getByRole("group", { name: /겹쳐 볼 스트링/ });
@@ -224,6 +224,10 @@ describe("IV SCAN POINTS·스트링 정보 (IVS-007, 008)", () => {
     const table = within(tabs).getByRole("table", { name: "IV SCAN POINTS" });
     expect(within(table).getAllByRole("row")).toHaveLength(22);
     expect(within(table).getAllByRole("columnheader")).toHaveLength(9);
+    expect(
+      within(within(table).getAllByRole("row")[1]).getAllByRole("cell")[2]
+        .textContent,
+    ).toMatch(/^\d+\.\d\d$/);
 
     await user.click(within(tabs).getByRole("tab", { name: "스트링 정보" }));
     const strings = await within(tabs).findByRole("table", {

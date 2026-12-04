@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatClock,
   formatCurrent,
+  formatIvCurrent,
   formatKw,
   formatKwh,
   formatPercent,
@@ -41,6 +42,9 @@ describe("전압 V, 전류 A (MON-012, MON-013)", () => {
   it("값이 없으면 0", () => {
     expect(formatVoltage(null)).toBe("0");
     expect(formatCurrent(undefined)).toBe("0");
+    // IV 스캔 포인트 전류는 소수 둘째 자리
+    expect(formatIvCurrent(3.876)).toBe("3.88");
+    expect(formatIvCurrent(0)).toBe("0.00");
   });
 
   it("OLD면 --", () => {

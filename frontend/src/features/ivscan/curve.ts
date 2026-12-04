@@ -1,5 +1,5 @@
 import type { IvPoint, StringInfo } from "@/api/types";
-import { formatCurrent, formatVoltage } from "@/lib/format";
+import { formatIvCurrent, formatVoltage } from "@/lib/format";
 
 /** 한 번에 겹쳐 볼 수 있는 스트링 수 */
 export const MAX_CURVES = 4;
@@ -48,7 +48,7 @@ export function curveSummary(curves: readonly StringInfo[]): string {
   if (!curves.length) return "선택한 스트링이 없습니다.";
   const each = curves.map(
     (s) =>
-      `${s.name}(${s.no}) 단락전류 ${formatCurrent(iscOf(s.points))} A, 개방전압 ${formatVoltage(vocOf(s.points))} V`,
+      `${s.name}(${s.no}) 단락전류 ${formatIvCurrent(iscOf(s.points))} A, 개방전압 ${formatVoltage(vocOf(s.points))} V`,
   );
   return `전압-전류 곡선, ${each.join("; ")}`;
 }
