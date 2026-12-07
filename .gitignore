@@ -31,3 +31,6 @@ __pycache__/
 
 # 로그
 *.log
+
+# 에이전트 지침 사본 (CLAUDE.md와 같은 내용)
+/AGENTS.md
