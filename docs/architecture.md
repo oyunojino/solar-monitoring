@@ -64,8 +64,16 @@ Java 21, Spring Boot 4, Gradle(Kotlin DSL) 멀티모듈 하나로 구성합니�
 - **쿠키**: `refresh_token`, `HttpOnly`, `SameSite=Lax`, `Path=/api/auth`. HTTPS 운영에서는 `AUTH_COOKIE_SECURE=true`로 `Secure`를 붙입니다. 프론트 주소는 `CORS_ALLOWED_ORIGINS`로 허용합니다.
 - **로그인 실패 제한**: 같은 아이디로 10분 안에 5번 틀리면 남은 시간 동안 429 `TOO_MANY_ATTEMPTS`와 `Retry-After`를 돌려줍니다. 성공하면 횟수를 지웁니다.
 - **비밀번호**: BCrypt. 없는 아이디도 같은 시간이 걸리게 확인합니다. 비활성 계정은 로그인할 수 없습니다.
-- **조회 범위** (`AccessScope`): 조회 기준 사업자는 관리자가 마지막으로 고른 사업자(없으면 소속), 운영자·고객은 소속 사업자입니다. 발전소는 관리자가 기준 사업자 전체, 운영자·고객은 `user_plant`에 연결된 발전소만 봅니다. 범위 밖 발전소는 403입니다.
+- **조회 범위** (`AccessScope`): 조회 기준 사업자는 관리자가 마지막으로 고른 사업자(없으면 소속), 운영자·고객은 소속 사업자입니다. 발전소는 관리자가 기준 사업자 전체, 운영자·고객은 `user_plant`에 연결된 발전소만 봅니다. 범위 밖 발전소는 403입니다. 발전소 하나를 조회할 때는 그 발전소가 속한 사업자를 기준으로 보므로, 관리자는 지금 고른 사업자가 아니어도 조회할 수 있습니다. 없는 발전소는 404 `PLANT_NOT_FOUND`입니다.
 - **오류 코드**: `INVALID_CREDENTIALS`(401), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `INVALID_BUSINESS`(400), `TOO_MANY_ATTEMPTS`(429), `INVALID_REQUEST`(400)
+
+## 조회 API
+
+- **실시간 현황** (`/api/plants/{id}/realtime`, `/api/dashboard/plants`): 요청마다 오늘(한국 시간 0시부터) 인버터 계측을 DB에서 읽어 `RealtimeCalculator`로 계산합니다. 판정은 `domain` 규칙을 쓰고, 계산 방식은 프론트 가짜 API와 같습니다.
+  - 통신 판정은 수신 시각(`received_at`) 기준이며, 자정 직후에도 끊기지 않게 최근 15분은 전날 것도 읽습니다.
+  - 출력과 최대출력의 시각은 구간 끝(09:55~10:00 구간은 10:00), 시간대별 발전량은 구간 시작 시각의 시간대에 넣습니다.
+  - 일사량은 연결된 일사량 센서의 최신값 평균, 날씨는 최신 관측값입니다.
+  - 통신이 비정상이면 계통·전압·전류·일사량과 대시보드의 출력·발전량을 null로 줍니다.
 
 ## 시뮬레이터
 
