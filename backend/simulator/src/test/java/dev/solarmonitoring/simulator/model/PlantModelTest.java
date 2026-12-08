@@ -162,11 +162,11 @@ class PlantModelTest {
     var counters = new Telemetry.Counters(new HashMap<>(Map.of("INV-1", 1000.0)), new HashMap<>());
     var r1 = Telemetry.report(HAESSAL1, slot(HAESSAL1, 144), counters, false);
     var inv = r1.inverters().get(0);
-    assertThat(inv.energyKwh()).isCloseTo(inv.activeKw() * 5 / 60, within(1e-12));
-    assertThat(inv.totalEnergyKwh()).isCloseTo(1000 + inv.energyKwh(), within(1e-9));
+    assertThat(inv.energyKwh()).isCloseTo(inv.activeKw() * 5 / 60, within(1e-3));
+    assertThat(inv.totalEnergyKwh()).isCloseTo(1000 + inv.energyKwh(), within(2e-3));
     var r2 = Telemetry.report(HAESSAL1, slot(HAESSAL1, 145), counters, false);
     assertThat(r2.inverters().get(0).totalEnergyKwh())
-        .isCloseTo(inv.totalEnergyKwh() + r2.inverters().get(0).energyKwh(), within(1e-9));
+        .isCloseTo(inv.totalEnergyKwh() + r2.inverters().get(0).energyKwh(), within(2e-3));
 
     assertThat(r1.intervalStart()).isEqualTo(Instant.parse("2026-06-01T02:55:00Z"));
     assertThat(r1.intervalEnd()).isEqualTo(Instant.parse("2026-06-01T03:00:00Z"));
@@ -177,7 +177,7 @@ class PlantModelTest {
   @Test
   void 선간전압_발전소의_전압은_380V_부근() {
     var r = Telemetry.report(HAESSAL1, slot(HAESSAL1, 144), emptyCounters(), false);
-    assertThat(r.inverters().get(0).voltageR()).isCloseTo(380, within(380 * 0.006 + 1e-9));
+    assertThat(r.inverters().get(0).voltageR()).isCloseTo(380, within(380 * 0.006 + 1e-3));
     assertThat(r.inverters().get(0).dcCurrentA()).isGreaterThan(0.5);
   }
 

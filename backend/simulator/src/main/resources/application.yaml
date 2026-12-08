@@ -3,6 +3,39 @@ server:
   port: ${SIMULATOR_PORT:8082}
 spring:
   application.name: simulator
+  datasource:
+    # 기준 정보와 시뮬레이터 설정을 읽기만 한다. 운영에서는 SELECT 권한만 있는 계정을 쓴다.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/solar}
+    username: ${SIMULATOR_DB_USER:solar}
+    password: ${SIMULATOR_DB_PASSWORD:solar}
+    hikari:
+      read-only: true
+      maximum-pool-size: 2
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      compression-type: zstd
+      properties:
+        linger.ms: 20
+        spring.json.add.type.headers: false
 management.endpoints.web.exposure.include: health
+
+simulator:
+  enabled: ${SIMULATOR_ENABLED:true}
+  backfill: P13M
+  # 시작 시각 기준 데모 이상 상황(통신 두절, 정전). 끄면 시나리오의 성능·출력 저하·그늘만 쓴다.
+  demo-anomalies: ${SIMULATOR_DEMO_ANOMALIES:true}
+  default-performance: 0.45
+  # 발전소별 데모 시나리오(가상). 분은 시뮬레이터 시작 시각 기준으로 몇 분 전부터인지
+  plants:
+    p-haessal1: { performance: 0.46, derated: { 4: 0.65 } }
+    p-haessal2: { performance: 0.45, mlpe-shaded: [7, 15, 40] }
+    p-deulnyeok: { performance: 0.44, inverter-comm-lost-minutes: { 3: 65 } }
+    p-baramgol: { performance: 0.45, outage-minutes: 30 }
+    p-noeul: { performance: 0.47 }
+    p-solmaru: { performance: 0.43, comm-lost-minutes: 120 }
+    p-saebyeok: { performance: 0.44 }
+    p-narae1: { performance: 0.46 }
+    p-gangbyeon: { performance: 0.43, inverter-comm-lost-minutes: { 1: 40 }, mlpe-shaded: [3, 26, 44] }
+    p-pureundeul: { performance: 0.45, derated: { 2: 0.7 } }

@@ -37,6 +37,28 @@ public final class Telemetry {
   /** 누적값: 인버터 ID → kWh, 모듈 ID → Wh */
   public record Counters(Map<String, Double> inverterKwh, Map<String, Double> moduleWh) {}
 
+  /** 모듈 계측기가 세는 5분 전력량(Wh). 계측기 오차는 모듈·날짜마다 ±1.5% */
+  static double moduleMeterWh(PlantSpec.ModuleSpec m, double powerW, int dayIndex) {
+    double meterError = 1 + (Rng.mix(m.meterHash(), dayIndex, 5) - 0.5) * 0.03;
+    return powerW * INTERVAL_MIN / 60.0 * meterError;
+  }
+
+  /** 보고 없이 누적값만 더한다. 설치일부터 과거 채우기 시작점까지의 누적 전력량을 계산할 때 쓴다(가짜 API의 cumulativeEnergy와 같은 방식). */
+  public static void accumulate(PlantSpec plant, Slot slot, Counters counters) {
+    for (Slot.Output o : slot.outputs()) {
+      if (o.kw() == null) continue;
+      counters
+          .inverterKwh()
+          .merge(o.inverter().deviceId(), o.kw() * INTERVAL_MIN / 60.0, Double::sum);
+    }
+    if (plant.modules().isEmpty()) return;
+    double irr = slot.outage() ? 0 : Math.max(0, slot.irradianceWm2());
+    int idx = dayIndex(slot.day());
+    for (PlantSpec.ModuleSpec m : plant.modules()) {
+      counters.moduleWh().merge(m.moduleId(), moduleMeterWh(m, m.factor() * irr, idx), Double::sum);
+    }
+  }
+
   /** 슬롯을 보고로. 받은 인버터가 없으면(RTU 응답 없음) null */
   public static TelemetryReport report(
       PlantSpec plant, Slot slot, Counters counters, boolean backfill) {
@@ -92,10 +114,7 @@ public final class Telemetry {
     int peakSlot = (int) (slot.intervalEnd().toEpochMilli() / 300_000 % 100_000);
     for (PlantSpec.ModuleSpec m : plant.modules()) {
       double w = m.factor() * irr;
-      // 계측기 오차(모듈·날짜마다 ±1.5%)
-      double meterError = 1 + (Rng.mix(m.meterHash(), idx, 5) - 0.5) * 0.03;
-      double total =
-          counters.moduleWh().merge(m.moduleId(), w * minutes / 60 * meterError, Double::sum);
+      double total = counters.moduleWh().merge(m.moduleId(), moduleMeterWh(m, w, idx), Double::sum);
       // 순간 최대출력: 5분 계측값보다 조금 높다
       double peak = w * (1 + 0.03 * Rng.mix(m.peakHash(), peakSlot, 9));
       modules.add(new ModuleReading(m.moduleId(), w, peak, total));
