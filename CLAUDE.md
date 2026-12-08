@@ -7,6 +7,7 @@
 - 단계별 계획: `docs/plan.md`
 - 화면 목업과 색상 토큰: `docs/design/`
 - 전체 구성: `docs/architecture.md`
+- 테이블 구성: `docs/database.md`
 
 ## 범위
 프론트엔드(`frontend/`)는 완료했다. 지금은 백엔드(`backend/`)를 `docs/plan.md`의 B 단계로 구현한다.

@@ -84,7 +84,7 @@ components/  공통 UI(표, 패널, 탭, 대화상자, 차트)
 
 - [x] B0. 문서: 아키텍처 결정 사항, 백엔드 계획
 - [x] B1. 프로젝트 설정, Docker Compose, CI
-- [ ] B2. 테이블 설계
+- [x] B2. 테이블 설계
 - [ ] B3. 판정 규칙 모듈
 - [ ] B4. 시뮬레이터
 - [ ] B5. 수집 서비스
@@ -155,5 +155,6 @@ docker compose up -d            # TimescaleDB, Redis, Kafka
 
 - [기능 정의서](docs/feature-spec.md)
 - [아키텍처](docs/architecture.md)
+- [데이터베이스](docs/database.md)
 - [구현 계획](docs/plan.md)
 - [화면 목업](docs/design/README.md)

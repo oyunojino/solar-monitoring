@@ -49,7 +49,7 @@ Java 21, Spring Boot 4, Gradle(Kotlin DSL) 멀티모듈 하나로 구성합니�
 | `simulator` | 앱 | 가상 발전 설비, 이상 상황 주입, 명령 응답 |
 
 - 기준 정보(사업자, 사용자, 발전소, 설비, RTU, MLPE 구성)는 JPA, 시계열 조회·집계는 SQL(JdbcTemplate)로 다룹니다.
-- 스키마는 Flyway로 관리합니다. 계측·RTU 로그는 하이퍼테이블, 기간 조회는 연속 집계를 씁니다. RTU 로그는 90일 보관합니다.
+- 테이블 구성은 [데이터베이스](database.md)에 정리합니다. 스키마는 Flyway로 관리합니다. 계측·RTU 로그는 하이퍼테이블, 기간 조회는 연속 집계를 씁니다. RTU 로그는 90일 보관합니다.
 - 로그인: 액세스 토큰은 Bearer 헤더, 리프레시 토큰은 HttpOnly 쿠키로 주고 Redis에 저장합니다.
 - 오류 응답은 `{ "code": "...", "message": "..." }` 형식입니다.
 - 테스트: JUnit, Testcontainers(PostgreSQL·TimescaleDB, Kafka, Redis)
