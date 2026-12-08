@@ -7,6 +7,9 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/solar}
     username: ${DB_USER:solar}
     password: ${DB_PASSWORD:solar}
+  flyway:
+    # 스키마(db/migration)와 데모용 가상 데이터(db/seed). 데모 데이터를 빼려면 FLYWAY_LOCATIONS로 바꾼다.
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/seed}
   data.redis:
     host: ${REDIS_HOST:localhost}
     port: ${REDIS_PORT:6379}
