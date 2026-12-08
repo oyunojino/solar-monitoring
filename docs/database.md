@@ -8,6 +8,7 @@ PostgreSQL + TimescaleDB. 스키마는 Flyway로 관리합니다(`backend/schema
 | `db/migration/V2__reference.sql` | 기준 정보 |
 | `db/migration/V3__operations.sql` | 운영 기록 |
 | `db/migration/V4__timeseries.sql` | 시계열, 연속 집계, 보관 정책 |
+| `db/migration/V5__mlpe_peak.sql` | MLPE 순간 최대출력 열 |
 | `db/seed/R__demo_seed.sql` | 데모용 가상 데이터(반복 마이그레이션). `FLYWAY_LOCATIONS`로 뺄 수 있음 |
 
 ## 기준 정보
@@ -52,13 +53,13 @@ DB 제약으로 막는 규칙:
 
 ## 시계열
 
-모두 하이퍼테이블이며 5분 계측입니다. `time`은 계측 구간 시각, `received_at`은 수신 시각입니다. 기본 키로 같은 계측의 중복 저장을 막습니다. 저장 성능을 위해 기준 정보에 대한 외래 키는 두지 않습니다.
+모두 하이퍼테이블이며 5분 계측입니다. `time`은 계측 구간 시작 시각(09:55~10:00 구간은 09:55), `received_at`은 수신 시각입니다. 기본 키로 같은 계측의 중복 저장을 막습니다. 저장 성능을 위해 기준 정보에 대한 외래 키는 두지 않습니다.
 
 | 테이블 | 값 | 청크 |
 |---|---|---|
 | `inverter_measurement` | 유효·무효전력, R·S·T 전압·전류, DC 전압·전류, 온도, 누적 전력량, 5분 구간 발전량 | 7일 |
 | `sensor_measurement` | 경사면 일사량(온도 열은 비움) | 7일 |
-| `mlpe_measurement` | 모듈 출력, 계측기 누적 전력량 | 7일 |
+| `mlpe_measurement` | 모듈 출력, 구간 순간 최대출력, 계측기 누적 전력량 | 7일 |
 | `weather_observation` | 날씨 상태, 기온, 강수확률(시뮬레이터가 만듦) | 30일 |
 | `rtu_log` | 결과, 응답 시간, 메시지. 90일 뒤 자동 삭제(RTU-002) | 1일 |
 
