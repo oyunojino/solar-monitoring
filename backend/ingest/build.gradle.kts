@@ -11,4 +11,8 @@ dependencies {
 
   testImplementation(project(":test-support"))
   testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+  // 테스트 DB에 스키마와 데모 데이터를 넣는다(운영에서는 api가 맡는다).
+  testImplementation("org.springframework.boot:spring-boot-starter-flyway")
+  testImplementation("org.flywaydb:flyway-database-postgresql")
+  testRuntimeOnly(project(":schema"))
 }
