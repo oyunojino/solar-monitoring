@@ -37,11 +37,13 @@ Next.js(App Router), TypeScript, TanStack Query, Zustand, Tailwind CSS v4(+ CSS 
 
 ## 백엔드
 
-Java 21, Spring Boot, Gradle(Kotlin DSL) 멀티모듈 하나로 구성합니다.
+Java 21, Spring Boot 4, Gradle(Kotlin DSL) 멀티모듈 하나로 구성합니다. 앱 포트는 api 8080, ingest 8081, simulator 8082입니다.
 
 | 모듈 | 종류 | 내용 |
 |---|---|---|
 | `domain` | 라이브러리 | 상태 판정, 단위·소수점, 입력 검사 규칙. 프론트 `domain/`과 같은 테스트 사례로 확인 |
+| `schema` | 리소스 | Flyway 마이그레이션. 실행은 `api`가 맡음 |
+| `test-support` | 테스트 | Testcontainers 컨테이너 설정(이미지 버전은 `compose.yaml`과 같게) |
 | `api` | 앱 | 인증, 조회, 제어 요청, SSE |
 | `ingest` | 앱 | Kafka 소비, 저장, 판정, 알람 |
 | `simulator` | 앱 | 가상 발전 설비, 이상 상황 주입, 명령 응답 |

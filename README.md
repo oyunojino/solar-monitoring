@@ -32,8 +32,8 @@
 | 영역 | 기술 |
 |---|---|
 | 프론트엔드 | Next.js(App Router), TypeScript, TanStack Query, Zustand, Tailwind CSS v4, ECharts |
-| 가짜 API·테스트 | MSW, Vitest, Testing Library, GitHub Actions |
-| 백엔드 (진행 중) | Java 21, Spring Boot, JPA, Flyway, Gradle |
+| 가짜 API·테스트 | MSW, Vitest, Testing Library, JUnit, Testcontainers, GitHub Actions |
+| 백엔드 (진행 중) | Java 21, Spring Boot 4, JPA, Flyway, Gradle |
 | DB (예정) | PostgreSQL + TimescaleDB |
 | 캐시 (예정) | Redis |
 | 메시징 (예정) | Kafka |
@@ -83,7 +83,7 @@ components/  공통 UI(표, 패널, 탭, 대화상자, 차트)
 ### 백엔드
 
 - [x] B0. 문서: 아키텍처 결정 사항, 백엔드 계획
-- [ ] B1. 프로젝트 설정, Docker Compose, CI
+- [x] B1. 프로젝트 설정, Docker Compose, CI
 - [ ] B2. 테이블 설계
 - [ ] B3. 판정 규칙 모듈
 - [ ] B4. 시뮬레이터
@@ -107,6 +107,22 @@ yarn dev        # http://localhost:3000
 yarn lint && yarn format:check && yarn typecheck && yarn test && yarn build
 ```
 
+### 백엔드
+
+Java 21과 Docker가 필요합니다. 백엔드는 아직 화면과 연결되지 않았습니다(B11 예정).
+
+```bash
+cd backend
+docker compose up -d            # TimescaleDB, Redis, Kafka
+./gradlew :api:bootRun          # http://localhost:8080 (ingest 8081, simulator 8082)
+./gradlew check                 # 서식 검사와 테스트(Testcontainers가 컨테이너를 직접 띄움)
+./gradlew spotlessApply         # 코드 서식 맞추기
+```
+
+접속 값은 로컬 전용 가상 값이며 `backend/.env.example`에 있습니다. 바꾸려면 `.env`로 복사해 고칩니다.
+
+### 가짜 API
+
 백엔드 연결 전까지 개발 서버는 가짜 API(MSW)를 씁니다(`frontend/.env.development`).
 데모 배포본은 Vercel 프로젝트 환경 변수(`NEXT_PUBLIC_API_MOCKING=enabled`)로 운영 빌드에서도 가짜 API를 켭니다. main에 push하면 다시 배포됩니다.
 체험 계정(비밀번호 `demo1234`)으로 권한별 화면을 볼 수 있습니다. 로그인 화면의 버튼으로도 입력할 수 있습니다.
@@ -127,7 +143,7 @@ yarn lint && yarn format:check && yarn typecheck && yarn test && yarn build
 
 - 상태 판정, 단위, 소수점, 입력 검사 규칙은 `domain/`의 단위 테스트로 확인합니다.
 - 화면은 가짜 API를 그대로 띄운 상태에서 Testing Library로 사용자 동작을 확인합니다.
-- push와 PR마다 GitHub Actions에서 린트, 서식, 타입 검사, 테스트, 빌드를 실행합니다.
+- push와 PR마다 GitHub Actions에서 린트, 서식, 타입 검사, 테스트, 빌드를 실행합니다. 백엔드는 `backend/**`가 바뀔 때 Gradle 검사와 빌드를 실행합니다.
 
 ## 현재 한계
 
