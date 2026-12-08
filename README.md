@@ -37,7 +37,7 @@
 | DB (예정) | PostgreSQL + TimescaleDB |
 | 캐시 (예정) | Redis |
 | 메시징 (예정) | Kafka |
-| 시뮬레이터 (예정) | Java (Spring Boot) |
+| 시뮬레이터 | Java (Spring Boot) |
 
 ## 디렉터리
 
@@ -86,7 +86,7 @@ components/  공통 UI(표, 패널, 탭, 대화상자, 차트)
 - [x] B1. 프로젝트 설정, Docker Compose, CI
 - [x] B2. 테이블 설계
 - [x] B3. 판정 규칙 모듈
-- [ ] B4. 시뮬레이터
+- [x] B4. 시뮬레이터
 - [ ] B5. 수집 서비스
 - [ ] B6. 인증·권한
 - [ ] B7. 조회 API
@@ -115,6 +115,7 @@ Java 21과 Docker가 필요합니다. 백엔드는 아직 화면과 연결되지
 cd backend
 docker compose up -d            # TimescaleDB, Redis, Kafka
 ./gradlew :api:bootRun          # http://localhost:8080 (ingest 8081, simulator 8082)
+./gradlew :simulator:bootRun    # 가상 RTU 보고를 Kafka로 보냄(처음엔 13개월치를 채움, api가 스키마를 만든 뒤)
 ./gradlew check                 # 서식 검사와 테스트(Testcontainers가 컨테이너를 직접 띄움)
 ./gradlew spotlessApply         # 코드 서식 맞추기
 ```
