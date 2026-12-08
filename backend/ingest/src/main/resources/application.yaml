@@ -1,0 +1,16 @@
+# 기본값은 로컬 Docker Compose(backend/compose.yaml) 기준. 환경 변수로 바꾼다.
+server:
+  port: ${INGEST_PORT:8081}
+spring:
+  application.name: ingest
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/solar}
+    username: ${DB_USER:solar}
+    password: ${DB_PASSWORD:solar}
+  data.redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer.group-id: ingest
+management.endpoints.web.exposure.include: health

@@ -1,0 +1,11 @@
+[versions]
+spring-boot = "4.2.0"
+spotless = "8.12.0"
+google-java-format = "2.0.0"
+
+[libraries]
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
