@@ -43,6 +43,7 @@ class AuthApiTests {
   @Autowired UserAccounts accounts;
 
   @BeforeEach
+  @org.junit.jupiter.api.AfterEach
   void reset() {
     var keys = redis.keys("login-fail:*");
     if (keys != null && !keys.isEmpty()) redis.delete(keys);

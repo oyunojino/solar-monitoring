@@ -58,8 +58,13 @@ public class AccessScope {
 
   /** 조회 기준 사업자 안에서 볼 수 있는 발전소(이름순) */
   public List<String> visiblePlantIds(Account account) {
-    String businessId = account.currentBusinessId();
-    if (!canAccessBusiness(account, businessId)) return List.of();
+    var ids = visiblePlantIds(account, account.currentBusinessId());
+    return ids == null ? List.of() : ids;
+  }
+
+  /** 사업자 안에서 볼 수 있는 발전소(이름순). 사업자를 볼 수 없으면 null */
+  public List<String> visiblePlantIds(Account account, String businessId) {
+    if (businessId == null || !canAccessBusiness(account, businessId)) return null;
     List<String> inBusiness =
         jdbc.queryForList(
             "select id from plant where business_id = ? order by name", String.class, businessId);
@@ -67,8 +72,12 @@ public class AccessScope {
         account.role(), inBusiness, accounts.assignedPlants(account.id()));
   }
 
-  /** 볼 수 없는 발전소면 403 */
+  /** 없는 발전소면 404, 볼 수 없는 발전소면 403. 발전소가 속한 사업자 기준으로 본다. */
   public void requirePlant(Account account, String plantId) {
-    if (!visiblePlantIds(account).contains(plantId)) throw ApiException.forbidden();
+    List<String> business =
+        jdbc.queryForList("select business_id from plant where id = ?", String.class, plantId);
+    if (business.isEmpty()) throw ApiException.plantNotFound();
+    var visible = visiblePlantIds(account, business.getFirst());
+    if (visible == null || !visible.contains(plantId)) throw ApiException.forbidden();
   }
 }

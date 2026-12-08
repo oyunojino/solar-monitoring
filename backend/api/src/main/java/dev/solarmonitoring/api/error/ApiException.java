@@ -26,6 +26,10 @@ public class ApiException extends RuntimeException {
     return new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요합니다.");
   }
 
+  public static ApiException plantNotFound() {
+    return new ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "발전소를 찾을 수 없습니다.");
+  }
+
   public static ApiException forbidden() {
     return new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "권한이 없습니다.");
   }
