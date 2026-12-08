@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import dev.solarmonitoring.domain.monitoring.VoltageType;
+import dev.solarmonitoring.domain.telemetry.TelemetryReport;
 import dev.solarmonitoring.simulator.model.PlantModel;
 import dev.solarmonitoring.simulator.model.PlantSpec;
 import dev.solarmonitoring.simulator.model.PlantSpec.InverterSpec;
 import dev.solarmonitoring.simulator.model.Telemetry;
-import dev.solarmonitoring.simulator.model.TelemetryReport;
 import dev.solarmonitoring.simulator.source.SimulatorSource.InjectionRow;
 import dev.solarmonitoring.simulator.source.SimulatorSource.SimPlantRow;
 import java.time.Duration;

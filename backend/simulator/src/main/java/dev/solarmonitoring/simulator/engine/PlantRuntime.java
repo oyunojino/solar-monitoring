@@ -1,8 +1,8 @@
 package dev.solarmonitoring.simulator.engine;
 
+import dev.solarmonitoring.domain.telemetry.TelemetryReport;
 import dev.solarmonitoring.simulator.model.PlantSpec;
 import dev.solarmonitoring.simulator.model.Telemetry;
-import dev.solarmonitoring.simulator.model.TelemetryReport;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,9 +1,9 @@
 package dev.solarmonitoring.simulator.engine;
 
+import dev.solarmonitoring.domain.telemetry.TelemetryReport;
 import dev.solarmonitoring.simulator.config.SimulatorProperties;
 import dev.solarmonitoring.simulator.model.PlantModel;
 import dev.solarmonitoring.simulator.model.PlantSpec;
-import dev.solarmonitoring.simulator.model.TelemetryReport;
 import dev.solarmonitoring.simulator.source.SimulatorSource;
 import dev.solarmonitoring.simulator.source.SimulatorSource.InjectionRow;
 import dev.solarmonitoring.simulator.source.SimulatorSource.SimPlantRow;

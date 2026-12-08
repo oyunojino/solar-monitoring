@@ -4,10 +4,11 @@ import static dev.solarmonitoring.simulator.model.SolarCurve.*;
 
 import dev.solarmonitoring.domain.Kst;
 import dev.solarmonitoring.domain.monitoring.VoltageType;
-import dev.solarmonitoring.simulator.model.TelemetryReport.InverterReading;
-import dev.solarmonitoring.simulator.model.TelemetryReport.ModuleReading;
-import dev.solarmonitoring.simulator.model.TelemetryReport.SensorReading;
-import dev.solarmonitoring.simulator.model.TelemetryReport.WeatherReading;
+import dev.solarmonitoring.domain.telemetry.TelemetryReport;
+import dev.solarmonitoring.domain.telemetry.TelemetryReport.InverterReading;
+import dev.solarmonitoring.domain.telemetry.TelemetryReport.ModuleReading;
+import dev.solarmonitoring.domain.telemetry.TelemetryReport.SensorReading;
+import dev.solarmonitoring.domain.telemetry.TelemetryReport.WeatherReading;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -129,12 +130,14 @@ public final class Telemetry {
 
     boolean retried = Rng.mix(plant.hash(), idx, slot.s() + 7919) < RETRY_RATE;
     Instant sentAt = slot.intervalEnd().plus(RECEIVE_DELAY);
+    int responseMs = (int) Math.round(120 + 180 * Rng.mix(plant.hash(), idx, slot.s()));
     return new TelemetryReport(
         plant.plantId(),
         plant.rtuId(),
         slot.intervalStart(),
         slot.intervalEnd(),
         sentAt,
+        responseMs,
         retried,
         backfill,
         inverters,

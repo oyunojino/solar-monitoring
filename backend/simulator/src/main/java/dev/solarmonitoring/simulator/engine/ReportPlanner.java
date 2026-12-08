@@ -1,9 +1,9 @@
 package dev.solarmonitoring.simulator.engine;
 
 import dev.solarmonitoring.domain.Kst;
+import dev.solarmonitoring.domain.telemetry.TelemetryReport;
 import dev.solarmonitoring.simulator.model.PlantModel;
 import dev.solarmonitoring.simulator.model.Telemetry;
-import dev.solarmonitoring.simulator.model.TelemetryReport;
 import dev.solarmonitoring.simulator.model.Weather;
 import dev.solarmonitoring.simulator.source.SimulatorSource.InjectionRow;
 import dev.solarmonitoring.simulator.source.SimulatorSource.SimPlantRow;
@@ -108,20 +108,10 @@ public final class ReportPlanner {
             report.inverters().stream().filter(i -> i.deviceId().equals(j.deviceId())).toList();
         if (delayed.isEmpty()) continue;
         report =
-            new TelemetryReport(
-                report.plantId(),
-                report.rtuId(),
-                report.intervalStart(),
-                report.intervalEnd(),
-                report.sentAt(),
-                report.retried(),
-                report.backfill(),
+            report.withInverters(
                 report.inverters().stream()
                     .filter(i -> !i.deviceId().equals(j.deviceId()))
-                    .toList(),
-                report.sensors(),
-                report.mlpe(),
-                report.weather());
+                    .toList());
         reports.add(
             new TelemetryReport(
                 report.plantId(),
@@ -129,6 +119,7 @@ public final class ReportPlanner {
                 report.intervalStart(),
                 report.intervalEnd(),
                 max(report.sentAt(), j.endsAt()),
+                report.responseMs(),
                 false,
                 report.backfill(),
                 delayed,

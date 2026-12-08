@@ -1,6 +1,6 @@
 package dev.solarmonitoring.simulator.config;
 
-import dev.solarmonitoring.simulator.model.TelemetryReport;
+import dev.solarmonitoring.domain.telemetry.TelemetryReport;
 import java.time.Clock;
 import java.time.Duration;
 import org.apache.kafka.clients.admin.NewTopic;
