@@ -9,7 +9,11 @@
 - 전체 구성: `docs/architecture.md`
 
 ## 범위
-지금은 `frontend/`만 구현한다. 백엔드는 이후에 Java 21, Spring Boot, PostgreSQL + TimescaleDB, Redis로 만든다.
+프론트엔드(`frontend/`)는 완료했다. 지금은 백엔드(`backend/`)를 `docs/plan.md`의 B 단계로 구현한다.
+
+## 백엔드 기술
+Java 21, Spring Boot, Gradle(Kotlin DSL) 멀티모듈(`domain`, `api`, `ingest`, `simulator`), PostgreSQL + TimescaleDB, Redis, Kafka, Flyway, JUnit + Testcontainers.
+구성과 결정 사항은 `docs/architecture.md`를 따른다. 프론트 응답 타입(`frontend/src/api/types.ts`)과 가짜 API 경로가 API 약속이며, 바꿔야 하면 먼저 묻는다.
 
 ## 프론트엔드 기술
 Next.js(App Router), TypeScript, TanStack Query, Zustand, Tailwind CSS v4 + CSS 변수(필요하면 CSS Modules), ECharts, MSW, Vitest.
@@ -20,7 +24,7 @@ Next.js(App Router), TypeScript, TanStack Query, Zustand, Tailwind CSS v4 + CSS 
 - `docs/plan.md`의 단계를 한 번에 하나씩 진행한다.
 - 단계를 시작하기 전에 작업 계획을 보여 주고 확인을 받는다.
 - 기능이 완성되면 린트, 테스트, 빌드를 통과시킨 뒤 커밋하고 push한다. 큰 단계는 기능별로 나눠 커밋한다.
-- 커밋 메시지: `type(scope): 한글 설명` (feat, fix, chore, docs, test, refactor)
+- 커밋 메시지: `type(scope): 한글 설명` (feat, fix, chore, docs, test, refactor). scope는 `frontend`, `backend`, `simulator`, `ci` 등
 - 단계가 끝나면 `README.md`의 체크리스트를 갱신하고 결과를 보고한 뒤, 확인 전에는 다음 단계로 가지 않는다.
 
 ## 규칙

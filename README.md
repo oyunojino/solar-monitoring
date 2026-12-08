@@ -33,18 +33,17 @@
 |---|---|
 | 프론트엔드 | Next.js(App Router), TypeScript, TanStack Query, Zustand, Tailwind CSS v4, ECharts |
 | 가짜 API·테스트 | MSW, Vitest, Testing Library, GitHub Actions |
-| 백엔드 (예정) | Java 21, Spring Boot, JPA |
+| 백엔드 (진행 중) | Java 21, Spring Boot, JPA, Flyway, Gradle |
 | DB (예정) | PostgreSQL + TimescaleDB |
 | 캐시 (예정) | Redis |
-| 메시징 | Kafka 또는 RabbitMQ (미정) |
-| 시뮬레이터 | Python 또는 Java (미정) |
+| 메시징 (예정) | Kafka |
+| 시뮬레이터 (예정) | Java (Spring Boot) |
 
 ## 디렉터리
 
 ```
-frontend/    웹 화면 (1차 구현)
-backend/     API, 수집 서비스 (예정)
-simulator/   가상 발전 설비 (예정)
+frontend/    웹 화면
+backend/     API, 수집 서비스, 시뮬레이터 (진행 중)
 docs/        기능 정의서, 아키텍처, 화면 목업
 ```
 
@@ -60,6 +59,9 @@ components/  공통 UI(표, 패널, 탭, 대화상자, 차트)
 ```
 
 ## 진행 상황
+
+### 프론트엔드
+
 
 - [x] 0. 레포지토리 초기화, 문서
 - [x] 1. 프론트엔드 프로젝트 설정, 테마, CI
@@ -77,6 +79,22 @@ components/  공통 UI(표, 패널, 탭, 대화상자, 차트)
 - [x] 13. 마이페이지, 시뮬레이터 화면
 - [x] 14. 반응형·테마·권한 점검
 - [x] 15. 데모 배포
+
+### 백엔드
+
+- [x] B0. 문서: 아키텍처 결정 사항, 백엔드 계획
+- [ ] B1. 프로젝트 설정, Docker Compose, CI
+- [ ] B2. 테이블 설계
+- [ ] B3. 판정 규칙 모듈
+- [ ] B4. 시뮬레이터
+- [ ] B5. 수집 서비스
+- [ ] B6. 인증·권한
+- [ ] B7. 조회 API
+- [ ] B8. 실시간 알람
+- [ ] B9. 제어, IV 스캔, 기동·정지
+- [ ] B10. 관리 API
+- [ ] B11. 프론트 연결
+- [ ] B12. 배포
 
 ## 실행
 
