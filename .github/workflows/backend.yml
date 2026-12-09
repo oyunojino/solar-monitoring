@@ -42,3 +42,82 @@ jobs:
 
       - name: Build
         run: ./gradlew build -x check
+
+      # main push일 때만: 이미지 올리기에 jar를 넘긴다.
+      - name: Upload jars
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: jars
+          path: backend/*/build/libs/*-SNAPSHOT.jar
+          retention-days: 1
+
+  # 검사를 통과한 main만 GitHub Container Registry에 올린다: ghcr.io/<owner>/solar-monitoring-{api,ingest,simulator}
+  image:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        module: [api, ingest, simulator]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: jars
+          path: backend
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/solar-monitoring-${{ matrix.module }}" >> "$GITHUB_ENV"
+
+      # jar만 복사하므로 arm64 서버용도 같이 만든다.
+      - uses: docker/build-push-action@v7
+        with:
+          context: backend
+          build-args: MODULE=${{ matrix.module }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+  # 서버 접속 정보(Secrets)가 있으면 새 이미지로 바꾼다. 절차는 docs/deploy.md
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+    steps:
+      - name: Deploy
+        if: env.DEPLOY_HOST != ''
+        env:
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          mkdir -p ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id_deploy
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_deploy "$DEPLOY_USER@$DEPLOY_HOST" \
+            "cd '${DEPLOY_PATH:-solar-monitoring}' && git pull --ff-only && cd backend/deploy && docker compose pull api ingest simulator && docker compose up -d"
+
+      - name: Skip
+        if: env.DEPLOY_HOST == ''
+        run: echo "DEPLOY_HOST가 없어 배포를 건너뜁니다."
