@@ -30,6 +30,17 @@ public class ApiException extends RuntimeException {
     return new ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "발전소를 찾을 수 없습니다.");
   }
 
+  /** 조회 기간 오류 (PMON-001, MLPE-001) */
+  public static ApiException period(dev.solarmonitoring.domain.period.PeriodCheck check) {
+    return switch (check) {
+      case BEFORE_INSTALL ->
+          new ApiException(HttpStatus.BAD_REQUEST, "BEFORE_INSTALL", "설치일 이전 기간은 조회할 수 없습니다.");
+      case FUTURE ->
+          new ApiException(HttpStatus.BAD_REQUEST, "FUTURE_PERIOD", "아직 오지 않은 기간은 조회할 수 없습니다.");
+      default -> new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PERIOD", "조회 조건이 올바르지 않습니다.");
+    };
+  }
+
   public static ApiException forbidden() {
     return new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "권한이 없습니다.");
   }

@@ -11,7 +11,6 @@ import dev.solarmonitoring.domain.period.PeriodUnit;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -43,10 +42,10 @@ public class HistoryController {
     Instant now = clock.instant();
     var plant = monitoring.plant(plantId).orElseThrow(ApiException::plantNotFound);
     PeriodUnit periodUnit = unit == null ? null : Coded.fromCode(PeriodUnit.class, unit);
-    if (periodUnit == null) throw periodError(PeriodCheck.INVALID);
+    if (periodUnit == null) throw ApiException.period(PeriodCheck.INVALID);
     var period = PeriodRules.parsePeriod(periodUnit, date);
     var check = PeriodRules.checkPeriod(period, plant.installedOn(), now);
-    if (check != PeriodCheck.OK) throw periodError(check);
+    if (check != PeriodCheck.OK) throw ApiException.period(check);
 
     Instant until = PeriodRules.periodUntil(period, now).until();
     List<Inverter> inverters =
@@ -69,15 +68,5 @@ public class HistoryController {
             stats.plant(),
             stats.inverters(),
             history.cumulativeEnergy(inverters.stream().map(Inverter::id).toList(), until)));
-  }
-
-  private static ApiException periodError(PeriodCheck check) {
-    return switch (check) {
-      case BEFORE_INSTALL ->
-          new ApiException(HttpStatus.BAD_REQUEST, "BEFORE_INSTALL", "설치일 이전 기간은 조회할 수 없습니다.");
-      case FUTURE ->
-          new ApiException(HttpStatus.BAD_REQUEST, "FUTURE_PERIOD", "아직 오지 않은 기간은 조회할 수 없습니다.");
-      default -> new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PERIOD", "조회 조건이 올바르지 않습니다.");
-    };
   }
 }
