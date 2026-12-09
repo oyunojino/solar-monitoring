@@ -5,6 +5,7 @@ import dev.solarmonitoring.api.mlpe.MlpeViews.Layout;
 import dev.solarmonitoring.api.mlpe.MlpeViews.MlpePlant;
 import dev.solarmonitoring.api.mlpe.MlpeViews.Module;
 import dev.solarmonitoring.api.mlpe.MlpeViews.Zone;
+import dev.solarmonitoring.domain.mlpe.MlpeLayout;
 import dev.solarmonitoring.domain.period.PeriodUnit;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -86,6 +87,45 @@ public class MlpeRepository {
                     rs.getInt(7)),
             plantId);
     return Optional.of(new Layout(plantId, head.get(0)[0], head.get(0)[1], zones, modules));
+  }
+
+  /** 구성 행을 잠근다(트랜잭션 안에서). 구성이 없으면 false */
+  public boolean lockLayout(String plantId) {
+    return !jdbc.queryForList("select 1 from mlpe_layout where plant_id = ? for update", plantId)
+        .isEmpty();
+  }
+
+  /** 구역과 모듈을 통째로 바꾼다. 모듈 정격은 그대로 */
+  public void replaceLayout(String plantId, MlpeLayout layout) {
+    jdbc.update("delete from mlpe_module where plant_id = ?", plantId);
+    jdbc.update("delete from mlpe_zone where plant_id = ?", plantId);
+    var zones = layout.zones();
+    for (int i = 0; i < zones.size(); i++) {
+      var z = zones.get(i);
+      jdbc.update(
+          "insert into mlpe_zone (plant_id, id, name, rows, cols, sort_order) values (?, ?, ?, ?, ?, ?)",
+          plantId,
+          z.id(),
+          z.name(),
+          z.rows(),
+          z.cols(),
+          i + 1);
+    }
+    jdbc.batchUpdate(
+        """
+        insert into mlpe_module (plant_id, id, no, zone_id, row_no, col_no, string_no, string_order)
+        values (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        layout.modules().stream()
+            .map(m ->
+                new Object[] {
+                  plantId, m.id(), m.no(), m.zoneId(), m.row(), m.col(), m.stringNo(), m.order()
+                })
+            .toList());
+    jdbc.update(
+        "update mlpe_layout set string_count = ? where plant_id = ?",
+        layout.stringCount(),
+        plantId);
   }
 
   public boolean hasLayout(String plantId) {
