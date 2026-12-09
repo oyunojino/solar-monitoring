@@ -94,7 +94,7 @@ components/  공통 UI(표, 패널, 탭, 대화상자, 차트)
 - [x] B9. 제어, IV 스캔, 기동·정지
 - [x] B10. 관리 API
 - [x] B11. 프론트 연결
-- [ ] B12. 배포
+- [x] B12. 배포
 
 ## 실행
 
@@ -122,6 +122,12 @@ docker compose up -d            # TimescaleDB, Redis, Kafka
 ```
 
 접속 값은 로컬 전용 가상 값이며 `backend/.env.example`에 있습니다. 바꾸려면 `.env`로 복사해 고칩니다.
+
+### 서버 배포
+
+백엔드는 서버 한 대에 Docker Compose(`backend/deploy/`)로 띄우고, Caddy가 `api.<도메인>`의 HTTPS를 맡습니다. 화면은 Vercel의 `app.<도메인>`에서 이 API를 씁니다.
+main에 백엔드 변경이 push되면 CI가 이미지를 GitHub Container Registry에 올리고, 서버 접속 정보가 등록돼 있으면 서버도 바꿉니다.
+공개 데모는 매일 04:00(한국 시간)에 발전소·설비·MLPE 구성·시뮬레이터 설정을 처음 상태로 되돌립니다. 절차는 [배포 문서](docs/deploy.md)에 있습니다.
 
 ### 화면을 백엔드에 연결
 
@@ -156,11 +162,12 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:8080
 
 - 상태 판정, 단위, 소수점, 입력 검사 규칙은 `domain/`의 단위 테스트로 확인합니다.
 - 화면은 가짜 API를 그대로 띄운 상태에서 Testing Library로 사용자 동작을 확인합니다.
-- push와 PR마다 GitHub Actions에서 린트, 서식, 타입 검사, 테스트, 빌드를 실행합니다. 백엔드는 `backend/**`가 바뀔 때 Gradle 검사와 빌드를 실행합니다.
+- push와 PR마다 GitHub Actions에서 린트, 서식, 타입 검사, 테스트, 빌드를 실행합니다. 백엔드는 `backend/**`가 바뀔 때 Gradle 검사와 빌드를 실행하고, main이면 이미지를 올립니다.
 
 ## 현재 한계
 
-- 공개 데모 배포본은 아직 가짜 API를 씁니다(백엔드 배포는 B12). 가짜 API의 발전소 편집, 제어, 시뮬레이터 상태는 메모리에만 있어 새로고침하면 처음으로 돌아갑니다.
+- 공개 데모 배포본은 서버를 연결하기 전까지 가짜 API를 씁니다([배포 문서](docs/deploy.md)의 Vercel 설정으로 바꿈). 가짜 API의 발전소 편집, 제어, 시뮬레이터 상태는 메모리에만 있어 새로고침하면 처음으로 돌아갑니다.
+- 서버는 한 대라 서버가 멈추면 연결된 데모도 멈춥니다. 시뮬레이터는 다시 시작하면 멈춘 사이의 데이터를 채웁니다.
 - 계측 주기는 5분 고정입니다.
 - 2차 범위(이용률·PR 분석, 보고서, 사용자·알람 기준값·공통 코드 관리, RTU 로그 내보내기)는 아직 없습니다.
 
@@ -170,4 +177,5 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:8080
 - [아키텍처](docs/architecture.md)
 - [데이터베이스](docs/database.md)
 - [구현 계획](docs/plan.md)
+- [배포](docs/deploy.md)
 - [화면 목업](docs/design/README.md)
