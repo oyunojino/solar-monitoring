@@ -80,4 +80,31 @@ class ControlRulesTest {
     assertThat(blockReason(true, true)).contains("처리 중");
     assertThat(blockReason(true, false)).isNull();
   }
+
+  @Test
+  void 역률은_P_나누기_피상전력_유효전력이_없으면_null() {
+    assertThat(powerFactor(80, 0)).isEqualTo(1.0);
+    assertThat(powerFactor(90, -43.6)).isCloseTo(0.9, org.assertj.core.data.Offset.offset(0.001));
+    assertThat(powerFactor(0, 0)).isNull();
+    assertThat(powerFactor(-1, 3)).isNull();
+  }
+
+  @Test
+  void 설정값을_펼쳤다가_되돌린다() {
+    for (ControlSetting s :
+        java.util.List.of(
+            new Percent(80),
+            new Kvar(-12.5),
+            new PowerFactor(Direction.LEADING, 0.95),
+            new Mppt())) {
+      assertThat(ControlSetting.of(s.flat())).isEqualTo(s);
+    }
+    assertThat(new PowerFactor(Direction.LAGGING, 0.9).flat())
+        .isEqualTo(new ControlSetting.Flat("power_factor", 0.9, "lagging"));
+    assertThat(ControlSetting.of(new ControlSetting.Flat("percent", null, null))).isNull();
+    assertThat(ControlSetting.of(new ControlSetting.Flat("power_factor", 0.95, "up"))).isNull();
+    assertThat(ControlSetting.of(new ControlSetting.Flat("watt", 1.0, null))).isNull();
+    assertThat(ControlSetting.of(new ControlSetting.Flat("kvar", Double.NaN, null))).isNull();
+    assertThat(ControlSetting.of(null)).isNull();
+  }
 }

@@ -20,7 +20,27 @@ public final class IvScanRules {
   public static final double MIN_IRRADIANCE_WM2 = 300;
   public static final Duration LIMIT = Duration.ofMinutes(3);
 
+  /** 인버터마다 스트링 수와 스캔 한 번의 점 수(가짜 API와 같다) */
+  public static final int STRINGS_PER_INVERTER = 12;
+
+  public static final int POINTS_PER_SCAN = 21;
+
   private IvScanRules() {}
+
+  /** 발전소 전체 스트링 번호: 인버터 순번(1부터)과 인버터 안 번호(1부터)로 */
+  public static int plantStringNo(int inverterSeq, int stringNo) {
+    return (inverterSeq - 1) * STRINGS_PER_INVERTER + stringNo;
+  }
+
+  /** "S-013" */
+  public static String plantStringLabel(int plantStringNo) {
+    return String.format(Locale.ROOT, "S-%03d", plantStringNo);
+  }
+
+  /** "스트링 1" */
+  public static String stringLabel(int stringNo) {
+    return "스트링 " + stringNo;
+  }
 
   /** 운전 중: DC 전류가 운영 기준(0.5 A)을 넘는다. 통신 비정상(값 없음)이면 알 수 없음(null) */
   public static Boolean isRunning(Double dcCurrentA) {

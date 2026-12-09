@@ -64,4 +64,13 @@ class IvScanRulesTest {
     assertThat(conditions(true, 100.0, 1020.0).get(2).text())
         .isEqualTo("일사량 1,020 W/m² (300 이상 충족)");
   }
+
+  @Test
+  void 스트링은_인버터마다_12개_발전소_전체_번호를_이어_붙인다() {
+    assertThat(IvScanRules.plantStringNo(1, 1)).isEqualTo(1);
+    assertThat(IvScanRules.plantStringNo(2, 1)).isEqualTo(13);
+    assertThat(IvScanRules.plantStringLabel(IvScanRules.plantStringNo(2, 1))).isEqualTo("S-013");
+    assertThat(IvScanRules.plantStringLabel(120)).isEqualTo("S-120");
+    assertThat(IvScanRules.stringLabel(3)).isEqualTo("스트링 3");
+  }
 }

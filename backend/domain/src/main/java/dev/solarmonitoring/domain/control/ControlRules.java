@@ -29,6 +29,11 @@ public final class ControlRules {
     return Math.floor(activeKw * REACTIVE_RATIO * 10) / 10;
   }
 
+  /** 역률 = P / √(P² + Q²). 유효전력이 없으면 null */
+  public static Double powerFactor(double activeKw, double reactiveKvar) {
+    return activeKw > 0 ? activeKw / Math.hypot(activeKw, reactiveKvar) : null;
+  }
+
   /** 검사 결과. 통과하면 message는 null */
   public record Validation(ControlSetting setting, String message) {
     public boolean ok() {
