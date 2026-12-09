@@ -57,4 +57,17 @@ public final class ControlViews {
       Instant updatedAt,
       Double irradianceWm2,
       List<InverterControlStatus> inverters) {}
+
+  /** 제어 요청 본문. setting은 ControlSetting JSON(기동·정지는 null) */
+  public record ControlRequestBody(String inverterId, String item, JsonNode setting) {}
+
+  public record IvScanRequestBody(String inverterId) {}
+
+  public record ScanInfo(String id, Instant at, double irradianceWm2) {}
+
+  /** points는 [{"v":..,"i":..}]. 스캔이 없으면 빈 배열 */
+  public record StringInfo(String no, String name, JsonNode points) {}
+
+  /** 스트링 정보와 마지막으로 완료된 스캔 (IVS-007·008) */
+  public record InverterStrings(String inverterId, ScanInfo scan, List<StringInfo> strings) {}
 }

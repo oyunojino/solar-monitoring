@@ -2,6 +2,7 @@ package dev.solarmonitoring.simulator.engine;
 
 import dev.solarmonitoring.domain.Kst;
 import dev.solarmonitoring.domain.telemetry.TelemetryReport;
+import dev.solarmonitoring.simulator.model.ControlEffects;
 import dev.solarmonitoring.simulator.model.PlantModel;
 import dev.solarmonitoring.simulator.model.Telemetry;
 import dev.solarmonitoring.simulator.model.Weather;
@@ -42,13 +43,24 @@ public final class ReportPlanner {
    */
   public static List<TelemetryReport> advance(
       PlantRuntime rt, Instant now, SimPlantRow sim, List<InjectionRow> injections, int maxSlots) {
+    return advance(rt, now, sim, injections, maxSlots, ControlEffects.none());
+  }
+
+  /** 제어 효과(출력 제한, 정지, 무효전력)를 반영해 만든다. */
+  public static List<TelemetryReport> advance(
+      PlantRuntime rt,
+      Instant now,
+      SimPlantRow sim,
+      List<InjectionRow> injections,
+      int maxSlots,
+      ControlEffects effects) {
     List<TelemetryReport> out = new ArrayList<>();
     int made = 0;
     while (made < maxSlots && !rt.cursor.plus(Telemetry.RECEIVE_DELAY).isAfter(now)) {
       Instant end = rt.cursor;
       rt.cursor = end.plus(PlantModel.INTERVAL);
       made++;
-      plan(rt, end, now, sim, injections).forEach(r -> schedule(rt, r, now, out));
+      plan(rt, end, now, sim, injections, effects).forEach(r -> schedule(rt, r, now, out));
     }
     // 붙잡아 둔 보고 중 수신 시각이 된 것
     rt.held.sort(Comparator.comparing(TelemetryReport::sentAt));
@@ -67,6 +79,16 @@ public final class ReportPlanner {
   /** 구간 끝이 end인 슬롯의 보고(없거나 여러 개) */
   static List<TelemetryReport> plan(
       PlantRuntime rt, Instant end, Instant now, SimPlantRow sim, List<InjectionRow> injections) {
+    return plan(rt, end, now, sim, injections, ControlEffects.none());
+  }
+
+  static List<TelemetryReport> plan(
+      PlantRuntime rt,
+      Instant end,
+      Instant now,
+      SimPlantRow sim,
+      List<InjectionRow> injections,
+      ControlEffects effects) {
     Instant receivedAt = end.plus(Telemetry.RECEIVE_DELAY);
     if (sim != null && !sim.running() && sim.since() != null && !receivedAt.isBefore(sim.since())) {
       return List.of();
@@ -87,9 +109,9 @@ public final class ReportPlanner {
     boolean backfill = receivedAt.isBefore(now.minus(BACKFILL_AGE));
     Weather fixed = !backfill && sim != null ? Weather.fromLabel(sim.weather()) : null;
 
-    var slot = PlantModel.slot(rt.spec, day, s, fixed, faults);
+    var slot = PlantModel.slot(rt.spec, day, s, fixed, faults, effects);
     if (slot == null) return List.of();
-    TelemetryReport report = Telemetry.report(rt.spec, slot, rt.counters, backfill);
+    TelemetryReport report = Telemetry.report(rt.spec, slot, rt.counters, backfill, effects);
     if (report == null) return List.of();
 
     List<TelemetryReport> reports = new ArrayList<>();

@@ -27,9 +27,6 @@ public final class Telemetry {
   /** DC 동작 전압(V). DC 전류는 출력 ÷ 이 전압 */
   static final double DC_NOMINAL_V = 650;
 
-  /** 기본 운전 역률(지상) */
-  static final double DEFAULT_POWER_FACTOR = 0.999;
-
   /** 재시도(첫 시도 시간초과)가 생기는 비율 */
   static final double RETRY_RATE = 0.012;
 
@@ -63,6 +60,12 @@ public final class Telemetry {
   /** 슬롯을 보고로. 받은 인버터가 없으면(RTU 응답 없음) null */
   public static TelemetryReport report(
       PlantSpec plant, Slot slot, Counters counters, boolean backfill) {
+    return report(plant, slot, counters, backfill, ControlEffects.none());
+  }
+
+  /** 제어 효과(무효전력·역률)를 반영한 보고 */
+  public static TelemetryReport report(
+      PlantSpec plant, Slot slot, Counters counters, boolean backfill, ControlEffects effects) {
     if (!slot.received()) return null;
     int minute =
         slot.intervalEnd().atZone(Kst.ZONE).getHour() * 60
@@ -87,7 +90,7 @@ public final class Telemetry {
               inv.deviceId(),
               o.fault() ? InverterReading.FAULT : InverterReading.NORMAL,
               kw,
-              kw > 0 ? kw * Math.tan(Math.acos(DEFAULT_POWER_FACTOR)) : 0,
+              effects.reactiveAt(inv.deviceId(), slot.intervalEnd(), kw),
               v,
               v * 1.003,
               v * 0.997,

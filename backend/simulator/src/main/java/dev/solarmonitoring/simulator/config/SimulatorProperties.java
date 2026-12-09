@@ -17,6 +17,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param defaultPerformance 시나리오가 없는 발전소의 발전 성능
  * @param demoAnomalies 시작 시각 기준 데모 이상 상황(통신 두절, 정전)을 켤지
  * @param plants 발전소별 데모 시나리오(발전소 ID → 시나리오)
+ * @param control 제어 명령 응답 시간
  */
 @ConfigurationProperties("simulator")
 public record SimulatorProperties(
@@ -27,7 +28,8 @@ public record SimulatorProperties(
     Duration reload,
     double defaultPerformance,
     boolean demoAnomalies,
-    Map<String, PlantScenario> plants) {
+    Map<String, PlantScenario> plants,
+    Control control) {
 
   public SimulatorProperties {
     if (backfill == null) backfill = Period.ofMonths(13);
@@ -36,6 +38,33 @@ public record SimulatorProperties(
     if (reload == null) reload = Duration.ofMinutes(1);
     if (defaultPerformance == 0) defaultPerformance = 0.45;
     if (plants == null) plants = Map.of();
+    if (control == null) control = Control.DEFAULT;
+  }
+
+  /**
+   * 제어 명령 응답 시간.
+   *
+   * @param replyMin 제어·기동정지 결과까지 최소
+   * @param replyMax 제어·기동정지 결과까지 최대
+   * @param scanStart IV 스캔 진행 시작까지
+   * @param scanRun IV 스캔 진행 시간(제한시간 3분 안)
+   */
+  public record Control(
+      Duration replyMin, Duration replyMax, Duration scanStart, Duration scanRun) {
+
+    public static final Control DEFAULT =
+        new Control(
+            Duration.ofSeconds(1),
+            Duration.ofSeconds(3),
+            Duration.ofSeconds(2),
+            Duration.ofSeconds(20));
+
+    public Control {
+      if (replyMin == null) replyMin = DEFAULT.replyMin();
+      if (replyMax == null) replyMax = DEFAULT.replyMax();
+      if (scanStart == null) scanStart = DEFAULT.scanStart();
+      if (scanRun == null) scanRun = DEFAULT.scanRun();
+    }
   }
 
   public PlantScenario scenarioOf(String plantId) {

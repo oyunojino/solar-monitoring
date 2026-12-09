@@ -3,8 +3,11 @@ package dev.solarmonitoring.simulator.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import dev.solarmonitoring.domain.control.ControlItem;
+import dev.solarmonitoring.domain.control.ControlSetting;
 import dev.solarmonitoring.domain.monitoring.VoltageType;
 import dev.solarmonitoring.domain.telemetry.TelemetryReport;
+import dev.solarmonitoring.simulator.model.ControlEffects;
 import dev.solarmonitoring.simulator.model.PlantModel;
 import dev.solarmonitoring.simulator.model.PlantSpec;
 import dev.solarmonitoring.simulator.model.PlantSpec.InverterSpec;
@@ -219,5 +222,40 @@ class ReportPlannerTest {
         Backfill.counters(PLANT, first, Map.of("INV-001", 5.0, "INV-002", 6.0), Map.of("M01", 7.0));
     assertThat(stored.inverterKwh()).containsEntry("INV-001", 5.0).containsEntry("INV-002", 6.0);
     assertThat(stored.moduleWh()).containsEntry("M01", 7.0);
+  }
+
+  @Test
+  void 제어_효과는_효력_시각_이후_구간부터_반영한다() {
+    var effects = new ControlEffects();
+    effects.add(
+        "INV-001",
+        new ControlEffects.Effect(
+            NOON.minusSeconds(60), ControlItem.ACTIVE_POWER, new ControlSetting.Percent(10)));
+    effects.add(
+        "INV-002",
+        new ControlEffects.Effect(NOON.plusSeconds(60), ControlItem.INVERTER_STOP, null));
+    effects.add(
+        "INV-002",
+        new ControlEffects.Effect(
+            NOON.minusSeconds(60),
+            ControlItem.POWER_FACTOR,
+            new ControlSetting.PowerFactor(ControlSetting.Direction.LEADING, 0.9)));
+    var rt = runtime(NOON);
+    var now = NOON.plus(PlantModel.INTERVAL).plus(D12);
+    var out = ReportPlanner.advance(rt, now, null, List.of(), 100, effects);
+    assertThat(out).hasSize(2);
+    var noon = out.get(0).inverters();
+    var next = out.get(1).inverters();
+    // INV-001: 정격 99.8 kW의 10 %
+    assertThat(noon.get(0).activeKw()).isPositive().isLessThanOrEqualTo(9.98);
+    // INV-002: 12:00 구간은 진상 역률 0.9로 발전, 12:05 구간은 정지
+    assertThat(noon.get(1).activeKw()).isGreaterThan(9.98);
+    assertThat(noon.get(1).reactiveKvar()).isNegative();
+    assertThat(
+            noon.get(1).activeKw() / Math.hypot(noon.get(1).activeKw(), noon.get(1).reactiveKvar()))
+        .isCloseTo(0.9, within(1e-4)); // 보고 값은 반올림한다
+    assertThat(next.get(1).activeKw()).isZero();
+    assertThat(next.get(1).dcCurrentA()).isZero();
+    assertThat(next.get(1).reactiveKvar()).isZero();
   }
 }

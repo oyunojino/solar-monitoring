@@ -20,6 +20,16 @@ public final class PlantModel {
 
   private PlantModel() {}
 
+  /** 시각 t가 들어 있는 슬롯(그날, 1~288). 구간 끝 시각은 그 슬롯에 넣는다. */
+  public record SlotRef(LocalDate day, int s) {}
+
+  public static SlotRef slotOf(Instant t) {
+    LocalDate day = t.minusNanos(1).atZone(Kst.ZONE).toLocalDate();
+    long sec = Duration.between(day.atStartOfDay(Kst.ZONE).toInstant(), t).getSeconds();
+    long step = INTERVAL.getSeconds();
+    return new SlotRef(day, (int) Math.max(1, (sec + step - 1) / step));
+  }
+
   /** 슬롯 s(1~288)의 구간 끝 시각 */
   public static Instant slotEnd(LocalDate day, int s) {
     return day.atStartOfDay(Kst.ZONE).toInstant().plus(INTERVAL.multipliedBy(s));
@@ -33,6 +43,21 @@ public final class PlantModel {
    */
   public static Slot slot(
       PlantSpec plant, LocalDate day, int s, Weather fixedWeather, Set<String> faultDevices) {
+    return slot(plant, day, s, fixedWeather, faultDevices, ControlEffects.none());
+  }
+
+  /**
+   * 제어 효과를 반영한 슬롯. 유효전력 제한은 출력 상한이고 정지 중이면 출력 0이다(구간 끝 시각 기준).
+   *
+   * @param effects 성공한 제어
+   */
+  public static Slot slot(
+      PlantSpec plant,
+      LocalDate day,
+      int s,
+      Weather fixedWeather,
+      Set<String> faultDevices,
+      ControlEffects effects) {
     if (day.isBefore(plant.installedOn())) return null;
     Instant end = slotEnd(day, s);
     Instant start = end.minus(INTERVAL);
@@ -65,6 +90,8 @@ public final class PlantModel {
                 * f
                 * sun
                 * wiggleAtSlot(inv.hash(), s, 0.04);
+      // 유효전력 제한(제어)은 출력 상한이다.
+      kw = Math.min(kw, inv.ratedKw() * effects.outputLimitAt(inv.deviceId(), end));
       outputs.add(new Slot.Output(inv, kw, fault));
     }
     int irrHash = Rng.hashOf(plant.plantId() + "irr");

@@ -43,6 +43,25 @@ public class SimulatorSource {
       Instant startedAt,
       Instant endsAt) {}
 
+  /** 성공한 제어·기동정지. setting은 JSON 글자(없으면 null), finishedAt은 효력 시각 */
+  public record ControlRow(String deviceId, String item, String setting, Instant finishedAt) {}
+
+  /** 성공한 제어·기동정지(효력 시각순). 다시 시작할 때 현재 설정을 되살린다. */
+  public List<ControlRow> successfulControls() {
+    return jdbc.query(
+        """
+        select device_id, item, setting::text as setting, finished_at from control_request
+        where status = 'success' and item <> 'iv_scan'
+        order by finished_at, id
+        """,
+        (rs, i) ->
+            new ControlRow(
+                rs.getString("device_id"),
+                rs.getString("item"),
+                rs.getString("setting"),
+                instant(rs.getTimestamp("finished_at"))));
+  }
+
   private static Instant instant(Timestamp t) {
     return t == null ? null : t.toInstant();
   }
