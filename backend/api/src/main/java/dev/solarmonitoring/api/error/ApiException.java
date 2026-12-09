@@ -41,6 +41,16 @@ public class ApiException extends RuntimeException {
     };
   }
 
+  /** 입력 오류(400 INVALID_INPUT): 첫 오류 문구 */
+  public static ApiException invalid(String message) {
+    return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_INPUT", message);
+  }
+
+  /** 항목별 오류 중 첫 문구로 */
+  public static ApiException invalid(java.util.Map<String, String> errors) {
+    return invalid(errors.values().stream().findFirst().orElse("입력이 올바르지 않습니다."));
+  }
+
   public static ApiException forbidden() {
     return new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "권한이 없습니다.");
   }
