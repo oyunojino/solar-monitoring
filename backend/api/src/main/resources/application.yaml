@@ -13,6 +13,13 @@ spring:
   data.redis:
     host: ${REDIS_HOST:localhost}
     port: ${REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    # 실시간 알람(SSE). 서버마다 따로 그룹을 만들어 모든 알람을 받고, 시작한 뒤의 알람부터 읽는다.
+    consumer:
+      auto-offset-reset: latest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 management.endpoints.web.exposure.include: health
 
 auth:

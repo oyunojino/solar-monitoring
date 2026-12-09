@@ -2,6 +2,7 @@ package dev.solarmonitoring.api.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import dev.solarmonitoring.api.error.ApiError;
+import jakarta.servlet.DispatcherType;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -82,7 +83,10 @@ public class SecurityConfig {
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .cors(c -> c.configurationSource(cors(props)))
         .authorizeHttpRequests(a ->
-            a.requestMatchers("/api/auth/**", "/actuator/health/**", "/actuator/health")
+            // SSE 같은 비동기 응답의 마무리 디스패치는 처음 요청에서 이미 인증했다.
+            a.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+                .permitAll()
+                .requestMatchers("/api/auth/**", "/actuator/health/**", "/actuator/health")
                 .permitAll()
                 .anyRequest()
                 .authenticated())

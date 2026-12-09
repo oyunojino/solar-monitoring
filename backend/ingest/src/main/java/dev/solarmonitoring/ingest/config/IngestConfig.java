@@ -2,7 +2,6 @@ package dev.solarmonitoring.ingest.config;
 
 import dev.solarmonitoring.domain.alarm.AlarmMessage;
 import java.time.Clock;
-import java.time.Duration;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,8 +21,8 @@ public class IngestConfig {
   @Bean
   NewTopic alarmEventsTopic() {
     return TopicBuilder.name(AlarmMessage.TOPIC)
-        .partitions(1)
-        .config("retention.ms", String.valueOf(Duration.ofDays(3).toMillis()))
+        .partitions(AlarmMessage.PARTITIONS)
+        .config("retention.ms", String.valueOf(AlarmMessage.RETENTION.toMillis()))
         .build();
   }
 }

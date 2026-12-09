@@ -23,6 +23,11 @@ public record AlarmMessage(
     Instant resolvedAt) {
 
   public static final String TOPIC = "alarm-events";
+
+  /** 토픽 구성. 수집 서비스와 API가 같은 값으로 토픽을 선언한다. */
+  public static final int PARTITIONS = 1;
+
+  public static final java.time.Duration RETENTION = java.time.Duration.ofDays(3);
   public static final String OCCURRED = "occurred";
   public static final String RESOLVED = "resolved";
 }
