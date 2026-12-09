@@ -128,8 +128,7 @@ function PlantSettings({
             {intervalSec}초({intervalSec / 60}분)
           </span>
           <span className="text-xs text-mu">
-            가짜 데이터는 5분 계측 기준입니다. 주기는 백엔드 시뮬레이터에서
-            설정합니다.
+            RTU 계측 주기(5분)에 맞춘 고정값입니다.
           </span>
         </div>
         <FormField label="날씨 조건" hint="바꾼 시각 이후 일사량에 반영됩니다.">

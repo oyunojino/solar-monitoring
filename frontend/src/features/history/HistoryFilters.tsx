@@ -18,6 +18,8 @@ type HistoryFiltersProps = {
   applied: HistoryParams;
   plants: readonly PlantListItem[];
   now: Date;
+  /** 인버터 조건의 표시 이름(조회된 이력에서). 모르면 없음 */
+  inverterName?: string;
   onSubmit: (p: HistoryParams) => void;
 };
 
@@ -26,6 +28,7 @@ export function HistoryFilters({
   applied,
   plants,
   now,
+  inverterName,
   onSubmit,
 }: HistoryFiltersProps) {
   const [draft, setDraft] = useState(applied);
@@ -157,10 +160,10 @@ export function HistoryFilters({
       )}
       {applied.inverterId && (
         <span className="inline-flex min-h-9 items-center gap-1 rounded-md border border-ac px-2.5 text-sm">
-          {inverterLabel(applied.inverterId)}만 보기
+          {inverterLabel(applied.inverterId, inverterName)}만 보기
           <button
             type="button"
-            aria-label={`${inverterLabel(applied.inverterId)} 조건 해제`}
+            aria-label={`${inverterLabel(applied.inverterId, inverterName)} 조건 해제`}
             className="rounded-sm px-1 text-mu hover:text-tx focus-visible:outline-2 focus-visible:outline-ac"
             onClick={() => onSubmit({ ...applied, inverterId: "", page: 1 })}
           >

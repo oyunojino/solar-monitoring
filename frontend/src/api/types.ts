@@ -487,7 +487,7 @@ export type InverterStrings = {
 /* ---------- 설비 포인트 (PNT-001) ---------- */
 
 export type EquipmentDevice = {
-  /** 인버터 "p-haessal1-inv1", 일사량계 "p-haessal1-irr" */
+  /** 설비 ID. 서버는 "INV-001", "SEN-001", 가짜 API는 "p-haessal1-inv1", "p-haessal1-irr" */
   id: string;
   name: string;
   kind: DeviceKind;

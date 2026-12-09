@@ -137,10 +137,13 @@ describe("데모 안내", () => {
     vi.unstubAllEnvs();
   });
 
-  it("실제 API에 연결하면 안내하지 않는다", () => {
+  it("백엔드에 연결하면 시뮬레이터 데이터임을 알린다", () => {
     vi.stubEnv("NEXT_PUBLIC_API_MOCKING", "");
     renderWithProviders(<LoginForm />);
     expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "체험 계정" })).toHaveTextContent(
+      "모든 데이터는 시뮬레이터가 만든 가상 값입니다.",
+    );
     vi.unstubAllEnvs();
   });
 });

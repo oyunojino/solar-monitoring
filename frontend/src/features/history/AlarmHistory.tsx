@@ -46,6 +46,10 @@ export function AlarmHistory() {
         applied={params}
         plants={plants.data}
         now={now}
+        inverterName={
+          controls.data?.items.find((c) => c.inverterId === params.inverterId)
+            ?.inverterName
+        }
         onSubmit={submit}
       />
       <Panel>

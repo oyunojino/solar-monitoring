@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   clampRange,
+  inverterLabel,
   parseHistoryParams,
   switchTab,
   toHistorySearch,
@@ -103,7 +104,18 @@ describe("이력 조회 조건 (HIS-001)", () => {
     expect(parse("tab=alarm&plant=p-a&inverter=p-a-inv3").inverterId).toBe("");
     expect(
       toHistorySearch(parse("tab=control&plant=p-a&inverter=p-a-inv3")),
-    ).toContain("inverter=p-a-inv3");
+    ).toContain("inverter=p-a-inv3"); // 서버 형식은 발전소가 있으면 그대로(서버가 발전소와 함께 거른다)
+    expect(parse("tab=control&plant=p-a&inverter=INV-003").inverterId).toBe(
+      "INV-003",
+    );
+    expect(parse("tab=control&inverter=INV-003").inverterId).toBe("");
+    expect(parse("tab=control&plant=p-a&inverter=a%20b").inverterId).toBe("");
+  });
+
+  it("인버터 조건 표시 이름", () => {
+    expect(inverterLabel("INV-003", "INV-01")).toBe("INV-01");
+    expect(inverterLabel("p-a-inv3")).toBe("INV-03");
+    expect(inverterLabel("INV-003")).toBe("INV-003");
   });
 
   it("탭을 바꾸면 기간과 발전소만 남긴다", () => {

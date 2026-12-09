@@ -117,23 +117,30 @@ export function parseHistoryParams(
   };
 }
 
-/** 인버터 id("p-haessal1-inv3")는 주소의 발전소에 속할 때만 쓴다. */
+/** 가짜 API 인버터 id("p-haessal1-inv3")의 발전소 부분과 순번 */
+const MOCK_INVERTER = /^(.+)-inv(\d+)$/;
+/** 서버 인버터 id("INV-003") 등 주소에 넣을 수 있는 글자 */
+const INVERTER_ID = /^[A-Za-z0-9_-]{1,40}$/;
+
+/**
+ * 인버터 id는 주소의 발전소가 있을 때만 쓴다. 가짜 API 형식("p-haessal1-inv3")은 그 발전소에 속해야 하고,
+ * 서버 형식("INV-003")은 서버가 발전소와 함께 거른다.
+ */
 function inverterOf(
   id: string | null,
   plant: string,
   plantIds: ReadonlySet<string>,
 ): string {
-  if (!id || !plantIds.has(plant)) return "";
-  const prefix = `${plant}-inv`;
-  return id.startsWith(prefix) && /^\d+$/.test(id.slice(prefix.length))
-    ? id
-    : "";
+  if (!id || !plantIds.has(plant) || !INVERTER_ID.test(id)) return "";
+  const mock = id.match(MOCK_INVERTER);
+  return !mock || mock[1] === plant ? id : "";
 }
 
-/** "p-haessal1-inv3" → "INV-03" */
-export const inverterLabel = (id: string) => {
-  const n = Number(id.match(/-inv(\d+)$/)?.[1]);
-  return Number.isFinite(n) ? `INV-${String(n).padStart(2, "0")}` : id;
+/** 조건 표시 이름: 조회된 이력의 인버터 이름, 없으면 가짜 API id의 순번("INV-03"), 그것도 아니면 id */
+export const inverterLabel = (id: string, name?: string) => {
+  if (name) return name;
+  const n = Number(id.match(MOCK_INVERTER)?.[2]);
+  return Number.isFinite(n) && n > 0 ? `INV-${String(n).padStart(2, "0")}` : id;
 };
 
 /** 조회 조건을 주소 쿼리로. 빈 조건과 1페이지는 뺀다. */
