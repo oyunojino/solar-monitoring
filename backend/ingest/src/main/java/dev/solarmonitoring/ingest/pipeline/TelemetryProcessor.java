@@ -1,5 +1,6 @@
 package dev.solarmonitoring.ingest.pipeline;
 
+import dev.solarmonitoring.domain.Kst;
 import dev.solarmonitoring.domain.alarm.AlarmType;
 import dev.solarmonitoring.domain.alarm.DetectionRules;
 import dev.solarmonitoring.domain.monitoring.GridStatus;
@@ -201,6 +202,13 @@ public class TelemetryProcessor {
         .map(TelemetryReport::intervalStart)
         .min(Instant::compareTo)
         .ifPresent(backfill::record);
+    // 오늘 이전 날짜의 보고는 그 날짜의 일별 통계를 다시 계산하게 기억한다.
+    Instant todayStart = now.atZone(Kst.ZONE).toLocalDate().atStartOfDay(Kst.ZONE).toInstant();
+    stored.stream()
+        .map(TelemetryReport::intervalStart)
+        .filter(t -> t.isBefore(todayStart))
+        .min(Instant::compareTo)
+        .ifPresent(backfill::recordPastDay);
     for (TelemetryReport r : stored) if (!r.backfill()) judge(r);
     return new Result(stored.size(), duplicates.size());
   }

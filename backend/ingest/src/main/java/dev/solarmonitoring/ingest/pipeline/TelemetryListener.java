@@ -1,6 +1,8 @@
 package dev.solarmonitoring.ingest.pipeline;
 
+import dev.solarmonitoring.domain.Kst;
 import dev.solarmonitoring.domain.telemetry.TelemetryReport;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -26,6 +28,7 @@ public class TelemetryListener {
   private final CatchUp catchUp;
   private final BackfillTracker backfill;
   private final AggregateRefresher refresher;
+  private final Clock clock;
   private final ExecutorService refreshThread =
       Executors.newSingleThreadExecutor(Thread.ofPlatform().name("aggregate-refresh").factory());
   private final AtomicBoolean refreshing = new AtomicBoolean();
@@ -34,7 +37,9 @@ public class TelemetryListener {
       TelemetryProcessor processor,
       CatchUp catchUp,
       BackfillTracker backfill,
-      AggregateRefresher refresher) {
+      AggregateRefresher refresher,
+      Clock clock) {
+    this.clock = clock;
     this.processor = processor;
     this.catchUp = catchUp;
     this.backfill = backfill;
@@ -69,13 +74,23 @@ public class TelemetryListener {
   void onCaughtUp() {
     if (!catchUp.caughtUp()) log.info("밀린 보고를 모두 읽음. 통신 판정을 시작한다.");
     catchUp.markCaughtUp();
-    if (backfill.peek() == null || !refreshing.compareAndSet(false, true)) return;
+    if (backfill.peek() == null && backfill.peekPastDay() == null) return;
+    if (!refreshing.compareAndSet(false, true)) return;
     refreshThread.execute(() -> {
       try {
         Instant from = backfill.take();
         if (from != null) refresher.refresh(from);
       } catch (RuntimeException e) {
         log.warn("연속 집계 갱신 실패: {}", e.getMessage());
+      }
+      Instant statsFrom = backfill.takePastDay();
+      try {
+        if (statsFrom != null)
+          refresher.refreshDayStats(statsFrom, clock.instant().atZone(Kst.ZONE).toLocalDate());
+      } catch (RuntimeException e) {
+        // 다음에 다시 계산하도록 되돌린다.
+        backfill.recordPastDay(statsFrom);
+        log.warn("일별 통계 갱신 실패: {}", e.getMessage());
       } finally {
         refreshing.set(false);
       }

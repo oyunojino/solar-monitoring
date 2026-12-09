@@ -377,18 +377,56 @@ class IngestApplicationTests {
   }
 
   @Test
+  void 오늘_이전_날짜의_보고는_일별_통계를_다시_계산하게_기억한다() {
+    clock.set(Instant.parse("2026-02-03T00:30:00Z")); // 2/3 09:30 KST
+    backfill.takePastDay();
+    processor.process(
+        List.of(
+            report(
+                "p-haessal2",
+                Instant.parse("2026-02-03T00:00:00Z"),
+                Map.of("INV-011", 20.0),
+                null,
+                0,
+                false,
+                false)));
+    assertThat(backfill.peekPastDay()).as("오늘 보고는 기억하지 않는다").isNull();
+
+    Instant end = Instant.parse("2026-02-02T03:00:00Z"); // 2/2 12:00 KST
+    processor.process(
+        List.of(report("p-haessal2", end, Map.of("INV-011", 60.0), null, 0, false, true)));
+    Instant from = backfill.takePastDay();
+    assertThat(from).isEqualTo(end.minusSeconds(300));
+
+    assertThat(refresher.refreshDayStats(from, java.time.LocalDate.of(2026, 2, 3))).isPositive();
+    var plant =
+        jdbc.queryForMap(
+            "select max_kw, max_at from plant_day_stat where plant_id = 'p-haessal2' and day = '2026-02-02'");
+    assertThat(plant.get("max_kw")).isEqualTo(60.0);
+    assertThat(((java.sql.Timestamp) plant.get("max_at")).toInstant()).isEqualTo(end);
+    assertThat(
+            count(
+                "select count(*) from plant_day_stat where plant_id = 'p-haessal2' and day = '2026-02-03'"))
+        .as("오늘은 계산하지 않는다")
+        .isZero();
+  }
+
+  @Test
   void 밀린_보고를_다_읽으면_통신_판정을_켜고_과거_구간_집계를_갱신한다() throws Exception {
     Instant end = Instant.parse("2026-05-08T03:00:00Z");
     clock.set(end.plusSeconds(30));
     backfill.record(Instant.parse("2026-04-01T00:00:00Z"));
+    backfill.recordPastDay(Instant.parse("2026-05-06T15:00:00Z"));
     kafka
         .send(
             TelemetryReport.TOPIC,
             "p-gangbyeon",
             report("p-gangbyeon", end, kw("INV-054", 30.0), null, 0, false, false))
         .get(10, TimeUnit.SECONDS);
-    for (int i = 0; i < 60 && backfill.peek() != null; i++) Thread.sleep(500);
+    for (int i = 0; i < 60 && (backfill.peek() != null || backfill.peekPastDay() != null); i++)
+      Thread.sleep(500);
     assertThat(backfill.peek()).isNull();
+    assertThat(backfill.peekPastDay()).isNull();
     assertThat(catchUp.caughtUp()).isTrue();
   }
 

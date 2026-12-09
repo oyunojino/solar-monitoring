@@ -6,13 +6,18 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 
 /**
- * 저장한 과거 채우기 보고 중 가장 이른 구간. 소비가 따라잡으면 그 뒤로 연속 집계를 갱신한다. 서비스를 다시 켜도 잃지 않도록 Redis에 둔다({@code
- * ingest:backfill-from}, epoch ms).
+ * 소비가 따라잡은 뒤 다시 계산할 구간의 시작을 기억한다. 서비스를 다시 켜도 잃지 않도록 Redis에 둔다(epoch ms).
+ *
+ * <ul>
+ *   <li>{@code ingest:backfill-from}: 과거 채우기 보고 중 가장 이른 구간. 그 뒤로 연속 집계를 갱신한다.
+ *   <li>{@code ingest:stats-from}: 오늘(한국 시간) 이전 날짜의 보고 중 가장 이른 구간. 그 날짜부터 전날까지 일별 통계를 다시 계산한다.
+ * </ul>
  */
 @Component
 public class BackfillTracker {
 
   static final String KEY = "ingest:backfill-from";
+  static final String STATS_KEY = "ingest:stats-from";
 
   /** 더 이른 값일 때만 바꾼다. */
   private static final DefaultRedisScript<Long> SET_IF_EARLIER =
@@ -33,18 +38,42 @@ public class BackfillTracker {
   }
 
   public void record(Instant intervalStart) {
-    redis.execute(
-        SET_IF_EARLIER, java.util.List.of(KEY), String.valueOf(intervalStart.toEpochMilli()));
+    record(KEY, intervalStart);
   }
 
   public Instant peek() {
-    String v = redis.opsForValue().get(KEY);
-    return v == null ? null : Instant.ofEpochMilli(Long.parseLong(v));
+    return peek(KEY);
   }
 
   /** 기억한 구간을 꺼내고 비운다. 없으면 null */
   public Instant take() {
-    String v = redis.opsForValue().getAndDelete(KEY);
+    return take(KEY);
+  }
+
+  public void recordPastDay(Instant intervalStart) {
+    record(STATS_KEY, intervalStart);
+  }
+
+  public Instant peekPastDay() {
+    return peek(STATS_KEY);
+  }
+
+  public Instant takePastDay() {
+    return take(STATS_KEY);
+  }
+
+  private void record(String key, Instant intervalStart) {
+    redis.execute(
+        SET_IF_EARLIER, java.util.List.of(key), String.valueOf(intervalStart.toEpochMilli()));
+  }
+
+  private Instant peek(String key) {
+    String v = redis.opsForValue().get(key);
+    return v == null ? null : Instant.ofEpochMilli(Long.parseLong(v));
+  }
+
+  private Instant take(String key) {
+    String v = redis.opsForValue().getAndDelete(key);
     return v == null ? null : Instant.ofEpochMilli(Long.parseLong(v));
   }
 }

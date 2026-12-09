@@ -1,8 +1,11 @@
 package dev.solarmonitoring.ingest.pipeline;
 
+import dev.solarmonitoring.domain.Kst;
+import dev.solarmonitoring.domain.period.PeriodRules;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,5 +40,33 @@ public class AggregateRefresher {
           "call refresh_continuous_aggregate(?::regclass, ?::timestamptz, null)", view, start);
     }
     log.info("연속 집계 갱신: {}부터 ({} ms)", from, System.currentTimeMillis() - t0);
+  }
+
+  /** from이 속한 날짜부터 today 전날까지 일별 통계를 다시 계산한다. 한 번에 한 달씩 나눠 트랜잭션을 짧게 한다. 저장한 인버터 통계 행 수를 돌려준다. */
+  public int refreshDayStats(Instant from, LocalDate today) {
+    LocalDate day = from.atZone(Kst.ZONE).toLocalDate();
+    LocalDate last = today.minusDays(1);
+    long t0 = System.currentTimeMillis();
+    int rows = 0;
+    while (!day.isAfter(last)) {
+      LocalDate to = day.plusMonths(1).minusDays(1);
+      if (to.isAfter(last)) to = last;
+      Integer n =
+          jdbc.queryForObject(
+              "select refresh_day_stats(?, ?, ?)",
+              Integer.class,
+              day,
+              to,
+              PeriodRules.AVAILABILITY_IRRADIANCE_WM2);
+      rows += n == null ? 0 : n;
+      day = to.plusDays(1);
+    }
+    log.info(
+        "일별 통계 갱신: {}부터 {}까지 ({}행, {} ms)",
+        from.atZone(Kst.ZONE).toLocalDate(),
+        last,
+        rows,
+        System.currentTimeMillis() - t0);
+    return rows;
   }
 }
