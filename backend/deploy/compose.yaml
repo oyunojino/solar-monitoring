@@ -1,0 +1,135 @@
+# 운영 구성: 서버 한 대에 백엔드 전체와 HTTPS(Caddy). 절차는 docs/deploy.md
+# 값은 같은 폴더의 .env에 둔다(.env.example 참고). 데이터베이스·Redis·Kafka는 밖으로 열지 않는다.
+name: solar-monitoring
+
+x-app: &app
+  restart: unless-stopped
+  environment: &app-env
+    DB_URL: jdbc:postgresql://timescaledb:5432/solar
+    DB_USER: solar
+    DB_PASSWORD: ${DB_PASSWORD:?}
+    REDIS_HOST: redis
+    KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "3" }
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:2.32.2-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: solar
+      POSTGRES_USER: solar
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      SIMULATOR_DB_PASSWORD: ${SIMULATOR_DB_PASSWORD:?}
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=60"]
+    volumes:
+      - timescaledb-data:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U solar -d solar"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8.12-alpine
+    restart: unless-stopped
+    # 최신값·수신 기록 캐시라 디스크에 남기지 않는다.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:4.3.2
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  # 스키마와 데모 데이터(Flyway)를 만들고 화면 요청을 받는다. 매일 04:00 데모 기준 정보를 되돌린다.
+  api:
+    <<: *app
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_OWNER:?}/solar-monitoring-api:${IMAGE_TAG:-latest}
+    environment:
+      <<: *app-env
+      JWT_SECRET: ${JWT_SECRET:?}
+      AUTH_COOKIE_SECURE: "true"
+      CORS_ALLOWED_ORIGINS: ${APP_ORIGIN:?}
+      DEMO_RESET_ENABLED: ${DEMO_RESET_ENABLED:-true}
+      JAVA_TOOL_OPTIONS: -Xmx512m
+    depends_on:
+      timescaledb: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    # 웹 서버는 마이그레이션이 끝난 뒤 열린다.
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8080'"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
+
+  ingest:
+    <<: *app
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_OWNER:?}/solar-monitoring-ingest:${IMAGE_TAG:-latest}
+    environment:
+      <<: *app-env
+      JAVA_TOOL_OPTIONS: -Xmx512m
+    depends_on:
+      api: { condition: service_healthy }
+
+  # DB는 읽기 전용 계정으로 읽고, 계측값은 Kafka로만 보낸다.
+  simulator:
+    <<: *app
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_OWNER:?}/solar-monitoring-simulator:${IMAGE_TAG:-latest}
+    environment:
+      <<: *app-env
+      SIMULATOR_DB_USER: simulator
+      SIMULATOR_DB_PASSWORD: ${SIMULATOR_DB_PASSWORD:?}
+      JAVA_TOOL_OPTIONS: -Xmx512m
+    depends_on:
+      api: { condition: service_healthy }
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+
+volumes:
+  timescaledb-data:
+  kafka-data:
+  caddy-data:
+  caddy-config:
