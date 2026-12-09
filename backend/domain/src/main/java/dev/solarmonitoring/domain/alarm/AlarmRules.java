@@ -11,7 +11,17 @@ public final class AlarmRules {
   /** 정상 상태가 이만큼 유지되면 해제한다(자체 설정 값). */
   public static final Duration RESOLVE_AFTER = Duration.ofMinutes(10);
 
+  /** 알람 확인 조치 내용 최대 글자 수 (ALM-002, 자체 설정 값) */
+  public static final int MEMO_MAX = 500;
+
   private AlarmRules() {}
+
+  /** 조치 내용(ALM-002). 앞뒤 공백을 빼고 1~500자면 그 값, 아니면 null */
+  public static String ackMemo(String memo) {
+    if (memo == null) return null;
+    String text = memo.strip();
+    return text.isEmpty() || text.length() > MEMO_MAX ? null : text;
+  }
 
   /** 관찰 하나를 반영한 결과. event는 없으면 null */
   public record Observation(AlarmState state, AlarmEvent event) {}

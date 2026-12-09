@@ -72,4 +72,15 @@ class AlarmRulesTest {
     assertThat(AlarmType.COMM_LOSS.level()).isEqualTo(AlarmLevel.WARNING);
     assertThat(AlarmType.LOW_GENERATION.level()).isEqualTo(AlarmLevel.INFO);
   }
+
+  @Test
+  void 조치_내용은_앞뒤_공백을_빼고_1자에서_500자() {
+    assertThat(AlarmRules.ackMemo("  현장 확인 후 재가동  ")).isEqualTo("현장 확인 후 재가동");
+    assertThat(AlarmRules.ackMemo("가".repeat(500))).hasSize(500);
+    assertThat(AlarmRules.ackMemo(" " + "가".repeat(500) + " ")).hasSize(500);
+    assertThat(AlarmRules.ackMemo("가".repeat(501))).isNull();
+    assertThat(AlarmRules.ackMemo("   ")).isNull();
+    assertThat(AlarmRules.ackMemo("")).isNull();
+    assertThat(AlarmRules.ackMemo(null)).isNull();
+  }
 }

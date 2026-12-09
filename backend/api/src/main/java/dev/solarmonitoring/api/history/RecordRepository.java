@@ -68,7 +68,6 @@ public class RecordRepository {
       join plant p on p.id = a.plant_id
       left join device d on d.id = a.device_id
       left join app_user u on u.id = a.ack_by
-      where a.plant_id = any(?)
       """;
 
   private Where alarmWhere(AlarmFilter f) {
@@ -93,10 +92,38 @@ public class RecordRepository {
   public List<Alarm> alarms(AlarmFilter f, int offset, int limit) {
     var w = alarmWhere(f);
     return list(
-        ALARM_SELECT + w.sql + " order by a.occurred_at desc, a.id desc offset ? limit ?",
+        ALARM_SELECT
+            + "where a.plant_id = any(?)"
+            + w.sql
+            + " order by a.occurred_at desc, a.id desc offset ? limit ?",
         f.plantIds(),
         append(w.args, offset, limit),
         RecordRepository::alarm);
+  }
+
+  public Optional<Alarm> alarm(long id) {
+    return jdbc.query(ALARM_SELECT + "where a.id = ?", (rs, i) -> alarm(rs), id).stream()
+        .findFirst();
+  }
+
+  /** 볼 수 있는 발전소에서 afterId보다 뒤에 생긴 알람(ID순, 최대 limit건) */
+  public List<Alarm> alarmsAfter(List<String> plantIds, long afterId, int limit) {
+    return list(
+        ALARM_SELECT + "where a.plant_id = any(?) and a.id > ? order by a.id limit ?",
+        plantIds,
+        List.of(afterId, limit),
+        RecordRepository::alarm);
+  }
+
+  /** 아직 확인하지 않은 알람이면 확인을 기록한다. 기록했으면 true */
+  public boolean acknowledge(long id, String userId, String memo, Instant at) {
+    return jdbc.update(
+            "update alarm set ack_by = ?, ack_at = ?, ack_memo = ? where id = ? and ack_at is null",
+            userId,
+            Timestamp.from(at),
+            memo,
+            id)
+        == 1;
   }
 
   public UnreadAlarmCount unreadCount(List<String> plantIds) {
