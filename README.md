@@ -93,7 +93,7 @@ components/  공통 UI(표, 패널, 탭, 대화상자, 차트)
 - [x] B8. 실시간 알람
 - [x] B9. 제어, IV 스캔, 기동·정지
 - [x] B10. 관리 API
-- [ ] B11. 프론트 연결
+- [x] B11. 프론트 연결
 - [ ] B12. 배포
 
 ## 실행
@@ -109,7 +109,7 @@ yarn lint && yarn format:check && yarn typecheck && yarn test && yarn build
 
 ### 백엔드
 
-Java 21과 Docker가 필요합니다. 백엔드는 아직 화면과 연결되지 않았습니다(B11 예정).
+Java 21과 Docker가 필요합니다.
 
 ```bash
 cd backend
@@ -123,9 +123,20 @@ docker compose up -d            # TimescaleDB, Redis, Kafka
 
 접속 값은 로컬 전용 가상 값이며 `backend/.env.example`에 있습니다. 바꾸려면 `.env`로 복사해 고칩니다.
 
+### 화면을 백엔드에 연결
+
+백엔드 세 서비스를 띄운 뒤, `frontend/.env.development.local`(git 제외)을 만들고 개발 서버를 다시 시작합니다.
+
+```bash
+NEXT_PUBLIC_API_MOCKING=disabled
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8080
+```
+
+화면은 `localhost:3000`, API는 `localhost:8080`입니다. API가 이 출처를 CORS로 허용하고(`CORS_ALLOWED_ORIGINS`), 리프레시 토큰 쿠키(SameSite=Lax)는 같은 사이트라 함께 보내집니다. 체험 계정은 가짜 API와 같습니다. 파일을 지우면 다시 가짜 API를 씁니다.
+
 ### 가짜 API
 
-백엔드 연결 전까지 개발 서버는 가짜 API(MSW)를 씁니다(`frontend/.env.development`).
+개발 서버는 기본으로 가짜 API(MSW)를 씁니다(`frontend/.env.development`). 백엔드 없이 화면만 볼 때 씁니다.
 데모 배포본은 Vercel 프로젝트 환경 변수(`NEXT_PUBLIC_API_MOCKING=enabled`)로 운영 빌드에서도 가짜 API를 켭니다. main에 push하면 다시 배포됩니다.
 체험 계정(비밀번호 `demo1234`)으로 권한별 화면을 볼 수 있습니다. 로그인 화면의 버튼으로도 입력할 수 있습니다.
 
@@ -149,8 +160,8 @@ docker compose up -d            # TimescaleDB, Redis, Kafka
 
 ## 현재 한계
 
-- 백엔드가 없어 데이터는 모두 브라우저 안의 가짜 API가 만듭니다. 발전소 편집, 제어, 시뮬레이터 상태는 메모리에만 있어 새로고침하면 처음으로 돌아갑니다.
-- 가짜 데이터는 5분 계측 기준입니다.
+- 공개 데모 배포본은 아직 가짜 API를 씁니다(백엔드 배포는 B12). 가짜 API의 발전소 편집, 제어, 시뮬레이터 상태는 메모리에만 있어 새로고침하면 처음으로 돌아갑니다.
+- 계측 주기는 5분 고정입니다.
 - 2차 범위(이용률·PR 분석, 보고서, 사용자·알람 기준값·공통 코드 관리, RTU 로그 내보내기)는 아직 없습니다.
 
 ## 문서

@@ -34,7 +34,10 @@ flowchart LR
 
 Next.js(App Router), TypeScript, TanStack Query, Zustand, Tailwind CSS v4(+ CSS Modules), ECharts, MSW, Vitest, Yarn 4
 
-백엔드가 만들어지기 전에는 MSW 가짜 API로 개발합니다. 응답 타입(`frontend/src/api/types.ts`)은 API와 테이블 설계의 기준으로 사용합니다.
+응답 타입(`frontend/src/api/types.ts`)과 MSW 가짜 API 경로가 API 약속입니다. 개발 서버는 기본으로 가짜 API를 쓰고, `NEXT_PUBLIC_API_MOCKING=disabled`와 `NEXT_PUBLIC_API_BASE_URL`로 백엔드에 연결합니다.
+
+- **연결 확인(B11)**: 모든 조회 API를 같은 조건으로 가짜 API와 백엔드에 보내 응답의 항목 이름·타입을 재귀로 비교해 모두 같음을 확인했고, 역할별 전체 화면과 제어·IV 스캔·이상 주입 → 실시간 알람·관리 화면 저장을 브라우저로 확인했습니다.
+- **ID 형식**: 설비 ID는 서버가 `INV-001`, 가짜 API가 `p-haessal1-inv1`입니다. 화면은 ID 모양에 기대지 않고, 표시 이름은 응답의 이름(`INV-01`)을 씁니다.
 
 ## 백엔드
 
